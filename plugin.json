@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ask-lifesight",
-  "version": "0.2.1",
-  "description": "Lifesight marketing measurement in your assistant: marketing mix models, causal attribution, geo experiments, budget optimisation, data health and spend anomalies, every figure from the Lifesight platform with its provenance, and the twelve workflows members run most as skills.",
+  "version": "0.3.0",
+  "description": "Lifesight marketing measurement in your assistant: marketing mix models, causal attribution, geo experiments, budget optimisation, data health and spend anomalies, every figure from the Lifesight platform with its provenance, and the workflows members run most as skills.",
   "author": {
     "name": "Lifesight",
     "url": "https://lifesight.io"

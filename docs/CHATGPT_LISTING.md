@@ -22,7 +22,7 @@ writes `dist/ask-lifesight-chatgpt.zip`:
 |---|---|---|
 | `plugin.json` | the manifest, the open `agent-plugins.org` 1.0.0 schema with OpenAI's `extensions.com.openai.interface` block | this repo |
 | `mcp.json` | the MCP mapping: `ask-lifesight` over streamable HTTP at `https://ask.lifesight.io/mcp` (D-10 as amended 2026-09-23) | this repo |
-| `skills/` | twelve workflow skills with valid YAML | shared `skills/` with the specific ChatGPT manifests from `openai/skills/` |
+| `skills/` | thirteen workflow skills (with their references) with valid YAML | shared `skills/` with the specific ChatGPT manifests from `openai/skills/` |
 | `assets/logo.png` | the square Lifesight mark used for the listing and composer, 718 × 718 pixels | Lifesight-supplied logo |
 
 The ChatGPT builder uses `openai/skills/<name>/SKILL.md` in place of the matching shared skill manifest. It validates those files and writes them under the usual `skills/<name>/SKILL.md` paths in the ZIP. The shared `skills/` directory remains the source for Claude.

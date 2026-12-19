@@ -2,8 +2,8 @@
 
 Lifesight's marketing measurement inside Claude: marketing mix models (MMM), causal attribution,
 geo-lift experiments, budget optimisation and saved plans, data-source health, spend anomalies,
-creative performance, the member's cue cards and the product docs, over the Ask Lifesight MCP
-server, plus the workflows members run most as skills.
+creative performance and the member's cue cards, over the Ask Lifesight MCP server, plus the
+workflows members run most as skills (playbooks).
 
 Every figure comes from the Lifesight platform, with its unit, currency, model and window
 stated beside it. The server computes the compares, shares and totals; the client quotes them.
@@ -13,7 +13,7 @@ Figures are sourced from tool results; model forecasts and optimisation results 
 
 The same package is a ChatGPT plugin: `plugin.json` (the open agent-plugins manifest with OpenAI's
 `extensions.com.openai.interface` block), `mcp.json` (the server at `https://ask.lifesight.io/mcp`), the
-twelve skills and the brand assets. `uv run --no-project --with jsonschema --with pyyaml python -I scripts/build_openai_zip.py --draft`
+thirteen skills with their references and the brand assets. `uv run --no-project --with jsonschema --with pyyaml python -I scripts/build_openai_zip.py --draft`
 runs local package and ZIP checks and writes `dist/ask-lifesight-chatgpt.zip` for the Plugins dashboard;
 `docs/CHATGPT_LISTING.md` records the listing fields, the search terms and what the owner supplies at
 submission.
@@ -75,29 +75,39 @@ the champion models with their KPI, currency and data window, the promoted plan,
 | Save a plan by name (scope `lifesight.write`) | `save_budget_plan` |
 | Make a plan the workspace's default, with your approval in the product (scope `lifesight.decide`) | `request_plan_promotion`, `get_approval_status` |
 | Is the data fresh, what looks odd in spend | `get_data_source_health`, `detect_spend_anomalies` |
-| Lifesight Ads & Creative Intelligence: ad performance, spend, campaigns and creatives across marketing platforms, as the platforms report them, in words | `query_ads_intelligence` |
 | Which figures in a draft the tool results actually produced | `check_figures` |
-| Raise a ticket with Lifesight support, or check one (scope `lifesight.write`) | `raise_support_ticket` |
-| A compound investigation by Lifesight's own investigator, Mia, on a thread you can open in the product | `start_investigation`, `get_investigation` |
+| How creatives perform by tactic and asset type, as the model judges them | `get_creative_performance` |
+| What the product already flags for this workspace | `get_cue_cards` |
 
 The full reference, generated from the server's published surface: [docs/TOOLS.md](docs/TOOLS.md).
 
 ## Skills
 
-Twelve workflows, one skill each, loaded when the question matches: weekly performance
+Thirteen workflows, one skill each, loaded when the question matches: weekly performance
 readout, budget reallocation, scenario planning, model health check, saturation and headroom,
 attribution reconciliation, experiment readout, experiment roadmap, anomaly triage, board
-briefing, P&L translation, data health. Each names the tools in order, the output shape and what
-Claude refuses to do (invent a budget, average two measurements, call a one-week change a trend).
+briefing, P&L translation, data health, creative performance. Each names the tools in order, the
+output shape, how to draw the result and what Claude refuses to do (invent a budget, average two
+measurements, call a one-week change a trend), with the deeper method in `references/` files
+Claude reads only when a step needs them.
+
+The skills are written from the server's own playbooks, so the two never disagree. The Ask
+Lifesight server can also serve the same playbooks over MCP (they appear as
+`Lifesight_MCP:<name>` in Claude Code); where it does, the plugin's copies are the same text and
+will be dropped in a later release so each playbook shows once.
 
 ## House style
 
 The plugin loads a short house style into every Claude Code and Cowork session
 ([guidance/house-style.md](guidance/house-style.md), through a `SessionStart` hook): draw a chart
-wherever a result has a shape, ask the tools for `detailed` results so there is something to draw,
-and the chart each kind of question gets (saturation questions always get the response curve with
-its inflection point, operating point and cap marked). Charts plot only what the results carry,
-labelled with the values as returned. It applies only to answers that use Ask Lifesight, and your
+wherever a result has a shape, open a plan, scenario or comparison with a summary card (the
+finding, three or four figures as tiles, the action and the caveat), ask the tools for `detailed`
+results so there is something to draw, and the chart each kind of question gets (saturation
+questions always get the response curve with its inflection point, operating point, optimum and
+cap marked and the headroom shaded). Charts plot only what the results carry, labelled with the
+values as returned and named in your words, never by a field name. The server's results also
+carry a `draw` line naming the chart for that result, so clients without the hook still get the
+instruction where it applies. It applies only to answers that use Ask Lifesight, and your
 own instructions win over it.
 
 In chat (claude.ai and Claude Desktop) plugin hooks are ignored, so the house style does not
@@ -119,8 +129,7 @@ Project's instructions or your profile preferences.
 ## Limits
 
 - One optimisation at a time per connection; a solve answers inline within about 20 seconds,
-  otherwise you get a handle to read (`get_budget_optimisation`). An investigation by Mia is
-  read the same way (`get_investigation`).
+  otherwise you get a handle to read (`get_budget_optimisation`).
 - A result is cut to fit the transport (about 40,000 characters of payload); the `warnings`
   say what was cut and how to narrow (a section, a window, a filter, `response_format`
   `concise`). The product shows all of it.
@@ -153,7 +162,16 @@ privacy policy: https://lifesight.io/privacy-policy/.
 
 ## Changelog
 
-- 0.2.0 (unreleased): the house style, loaded at session start; the saturation skill draws the
+- 0.3.0 (unreleased): the skills re-exported from the server's playbooks: thirteen (creative
+  performance added), each with `references/` for the deeper method and the shared drawing rules
+  (a summary card first, headroom shaded on the response curve, one unit per axis, a log scale
+  across orders of magnitude, labels in the member's words); marginal return read as a cost per
+  outcome on count KPIs such as leads; model fit graded against the fit-health bands. The house
+  style aligned with the same rules. `docs/TOOLS.md` regenerated from the production surface
+  (22 tools); the README no longer lists tools that surface does not serve.
+- 0.2.1: the ChatGPT package: seven skill descriptions containing colons quoted, the stale
+  read-only review wording removed, model forecasts described as estimates.
+- 0.2.0: the house style, loaded at session start; the saturation skill draws the
   response curve from `detailed` results; the investigation tools under their current names.
 - 0.1.0 (2026-09-18): first release for the parallel window: 28 tools, 12 skills and prompts,
   OAuth through the console login, personal access tokens.

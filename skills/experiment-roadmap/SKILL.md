@@ -1,23 +1,43 @@
 ---
 name: experiment-roadmap
-description: "Which channels to test next, from where the model is least certain: unanchored, flagged, high spend share. Use for 'what should we test next', 'where do we need a lift test'."
+description: "Ranks which channels to lift-test next from where the MMM model is least certain: no lift-test anchor, flagged by the model's own attribute quality, moving with another channel, and carrying a large share of spend, net of what is already tested or running. Use when the member asks what to test next, where a lift test would pay back, which channels need calibration, or to plan the quarter's experiments. Not for reading a test that ran (experiment-readout)."
 ---
 # Experiment roadmap
 
-## When to use
-"What should we test next", "which channels need calibration", "plan our lift tests for the quarter".
+Where a test would change the most, in the model's own terms. Ranks channels; never sizes a test.
 
 ## How
-1. `get_workspace_context`, then `get_mmm_report` with `sections` `calibration` and `attribute_quality`: the channels with no lift-test anchor and the ones the model flags.
-2. `get_mmm_report` with `sections` `roi_spend_share`: where the spend is. A channel that carries a large share of spend on a fitted, unanchored return is where a test pays back first.
-3. `get_geo_experiments` with `status` COMPLETED and RUNNING: what has been tested or is running now, so the roadmap does not repeat it.
-4. `get_geo_experiments` with `sections` `recommendations` for the latest completed experiment if the member wants design options.
+1. `get_workspace_context` for the champion model.
+2. `get_mmm_report` on the champion with `sections` `calibration`, `attribute_quality`, `input_correlation`, `roi_spend_share`, in one call: which channels have no lift-test anchor, which the model flags, which move together, and where the spend is.
+3. `get_geo_experiments` with `status` `RUNNING`, then with `status` `COMPLETED` (and `POST_TREATMENT_COMPLETED`): what is running or done, so the roadmap does not repeat it. A completed, significant test on a channel that is still unanchored is a calibration to do (experiment-readout), not a test to run.
+4. `get_cue_cards`: if the product already raised an experiment or calibration card, point to it.
+5. If the member wants design options for a channel already tested, `get_geo_experiments` with that `experiment_id` and `sections` `recommendations`.
+6. Rank with references/ranking-candidates.md. Draft, then `check_figures` with the draft.
 
 ## Output
-An ordered list of at most four channels to test, each with the reason in the model's own terms (unanchored, flagged, spend share) and the figure that says so; then what is already running or done.
+1. **A ranked list of at most four channels**, each with its reason in the model's own terms (unanchored, flagged, moves with another channel, spend share) and the figure or flag the report carried for it.
+2. **A chart**: channels as a scatter of spend share (x) against the model's return (y) from `roi_spend_share`, coloured by calibration status (anchored, unanchored) with the flagged ones outlined; the top-right unanchored ones are where a test pays back first. Label each point with its channel.
+3. **Already covered**: what is running (with its stage) and what is done (with whether it was significant), one line each.
+4. **Next step**: a test is designed in the product's experiment flow; a significant result that is not yet an anchor is calibrated on the Models page.
 
 ## Refuse
-Sizing a test or estimating its duration: the product's design flow does that; point to it.
+- Sizing a test, estimating its duration, its cost or the lift it would find: the product's design flow does that. Point to it.
+- Ranking on a figure the report did not carry.
+- Recommending a test on a channel already running one.
+- Treating a non-significant past test as a reason to skip the channel: an inconclusive test leaves the channel uncertain.
+
+## Go deeper
+- references/ranking-candidates.md: the ranking rules, ties, what each signal means, and what to say when the model has no calibration section.
+
+## How to draw
+
+- Show, then tell. Draw a result with a shape whether or not the member asked: one chart per point, titled with the finding, with two or three sentences around it. A result's `draw` line names the chart. A single figure or a status is a tile or a table, not a chart. Use an artifact where the host makes them.
+- Open a plan, scenario, forecast or comparison answer with a summary card: the finding in one line, three or four returned figures as tiles with unit and window, the action, and the main caveat.
+- Ask for the detailed response format only on the call whose result you will chart.
+- Draw from the result's points or an embedded Lifesight artifact's data. Where they disagree on a unit, follow `provenance` and say so.
+- Plot only returned points, labelled exactly as returned with unit and currency, named in the member's words and never by a field name. Never interpolate, extrapolate or label a spot between two points. No generated images: no check can read their figures.
+- One unit per axis. A ROAS is a multiplier with no currency; a CPA is per outcome, lower is better. Across orders of magnitude, use a log scale or a panel each, and say which.
+- Caption every chart with the model, the window and the tool; `check_figures` covers a chart's figures too. If data is missing, show a table and say what is missing.
 
 ## Rules that hold for every step
 

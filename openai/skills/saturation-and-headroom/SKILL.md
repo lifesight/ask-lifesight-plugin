@@ -1,6 +1,6 @@
 ---
 name: saturation-and-headroom
-description: "How far a channel can scale before returns fall, from its own response curve: headroom, marginal ROI, saturation level. Use for 'can I scale X', 'is Meta saturated'."
+description: "How far a channel can scale before returns fall, from its own response curve: headroom, marginal return, saturation level. Use for 'can I scale X', 'is Meta saturated'."
 ---
 # Saturation and headroom
 
@@ -13,8 +13,8 @@ description: "How far a channel can scale before returns fall, from its own resp
 3. Use the cross-channel report if the member asks how that channel compares. Keep the report's period and the curve's period explicit.
 
 ## Output
-First, the saturation curve: spend against outcome drawn from `curve_points`, with the operating point, the model's optimised point, the inflection point and the saturation cap marked where the result carries them, each labelled with its value as returned. Shade the stretch past the inflection (diminishing returns, not saturation) and anything past `sampled_to` (outside the data). Several channels: one panel each. Caption: the model, the curve period, the currency. If the result carries no points, say so and show the marked points as a table.
-Then report the channel's current spend, marginal return at that point, spend headroom and saturation level as returned. Label spend headroom in the model currency for the full curve period. Label any supported additional modeled outcome separately in the KPI's units. If the result does not supply an outcome headroom figure, describe only the returned curve points. Include a cross-channel comparison when requested and supported.
+First, the saturation curve: spend against outcome drawn from `curve_points`, with the operating point, the model's optimised point, the inflection point and the saturation cap marked where the result carries them, each labelled with its value as returned. Shade from today's spend to the optimum as headroom when today's spend is below it, the stretch past the inflection (diminishing returns, not saturation) and anything past `sampled_to` (outside the data). Several channels: one panel each. Caption: the model, the curve period, the currency. If the result carries no points, say so and show the marked points as a table.
+Then report the channel's current spend, marginal return at that point (a ROAS multiplier on a revenue KPI; on a count KPI such as leads, a cost per outcome, lower is better), spend headroom and saturation level as returned. Label spend headroom in the model currency for the full curve period. Label any supported additional modeled outcome separately in the KPI's units. If the result does not supply an outcome headroom figure, describe only the returned curve points. Include a cross-channel comparison when requested and supported.
 
 ## Refuse
 Reading a point off the curve yourself (drawing the returned points is fine; labelling a spot between them with a figure is not): what a channel would get under a budget comes from `start_budget_optimisation`, not from the curve. Never turn headroom into a recommended spend figure the result did not carry.

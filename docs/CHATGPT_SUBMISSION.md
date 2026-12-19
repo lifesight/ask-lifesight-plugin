@@ -5,7 +5,7 @@ separate milestones. Local checks cannot prove portal scan outcomes, reviewer ac
 
 ## What is prepared
 
-The package contains a production MCP endpoint, twelve workflow skills, branding, listing metadata,
+The package contains a production MCP endpoint, thirteen workflow skills, branding, listing metadata,
 five positive and three negative case definitions, commerce disclosure and release notes. It preserves
 read, write and decide. The owner selected United States, UK, Australia and New Zealand: `US`, `GB`, `AU`, `NZ`.
 

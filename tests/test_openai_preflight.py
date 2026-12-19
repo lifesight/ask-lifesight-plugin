@@ -66,8 +66,9 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
         with zipfile.ZipFile(self.root / "dist/ask-lifesight-chatgpt.zip") as archive:
-            self.assertEqual({path for path in archive.namelist() if path.startswith("skills/")},
-                             {path.as_posix() for path in shared})
+            packaged = {path.relative_to(self.root).as_posix()
+                        for path in (self.root / "skills").rglob("*") if path.is_file()}
+            self.assertEqual({path for path in archive.namelist() if path.startswith("skills/")}, packaged)
             self.assertFalse(any(path.startswith("openai/") for path in archive.namelist()))
             for path, content in shared.items():
                 packed = archive.read(path.as_posix())

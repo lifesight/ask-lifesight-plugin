@@ -1,21 +1,46 @@
 ---
 name: pnl-translation
-description: "The promoted plan in finance terms: spend, forecast outcome, return per unit of spend, current versus plan. Use for 'explain this to the CFO', 'what does the plan mean for the P&L'."
+description: "Puts the promoted (or a named saved) budget plan in finance terms: total spend, forecast outcome, return per unit of spend, current versus plan, the plan window and how the spend phases. Use for 'explain this to the CFO', 'what does the plan mean for the P&L', 'finance view of the plan', 'what are we committing to spend'. Not for building or changing a plan (budget-reallocation)."
 ---
 # P&L translation
 
+The plan the team works against, read as it was saved, in words a finance reader can act on.
+
 ## When to use
-"Put the plan in finance terms", "what does this mean for the P&L", "the CFO wants the numbers".
+"Put the plan in finance terms", "what does this mean for the P&L", "the CFO wants the numbers", "how does spend phase over the quarter".
 
 ## How
-1. `get_workspace_context`, then `get_saved_plans` to find the promoted plan's id, then `get_saved_plans` with that `plan_id`: the optimised spend per channel, the totals and the forecast as the platform gives them, one entry per scenario with the promoted one marked.
-2. `get_current_budget_allocation` for the current split beside it.
+1. `get_workspace_context` if not called this session: the promoted plan, the model's KPI and currency.
+2. `get_saved_plans` with no arguments: the saved plans, the promoted scenario marked. The member named a different plan: find it in the list; several match: ask.
+3. `get_saved_plans` with that `plan_id` and `response_format` `detailed`: one entry per scenario, the promoted one first, each with its state, plan window, optimised allocation with the platform's totals and deltas, the monthly forecast and the weekly pacing schedule.
+4. `get_current_budget_allocation` with the plan's `model_id` only if the member wants today's split beside the plan; a saved plan already carries current against optimised spend per channel, so never re-solve it to compare.
+5. Draft, then `check_figures` with the draft before you show it.
 
 ## Output
-A table with total spend, forecast outcome and the return multiple (ROAS is a multiplier, CPA an amount per unit; use the ones the result carries), current versus plan, and the delta the result gives; then three sentences a finance reader can act on. State the plan window and the currency once.
+1. KPI tiles on top: total planned spend, forecast outcome, efficiency (ROAS, or CPA on a count model), each with its unit and the plan window.
+2. Chart: current against planned spend per channel as paired bars; the monthly forecast as a line with its band where the plan carries one.
+3. A finance table: total spend, forecast outcome and efficiency, current against plan, and the delta the result gives. State the plan window and the currency once.
+4. Three sentences a finance reader can act on: where the money goes, what it is forecast to return, what is assumed (the model, the window, the plan's state).
+5. When asked how spend phases: the weekly pacing from the plan, quoted for the weeks that matter, never retyped in full.
 
 ## Refuse
-Converting currencies; annualising; computing a margin or a payback the platform did not return; treating a forecast as a commitment.
+- Converting currencies, annualising, or computing a margin, payback or profit the platform did not return.
+- Presenting a forecast as a commitment or a guarantee.
+- Presenting a stale scenario as current, or a section the plan does not carry as zero.
+- Re-solving a saved plan to read it.
+
+## Go deeper
+- references/reading-a-saved-plan.md: scenarios, READY against STALE, section statuses, pacing, KPI naming for a finance reader. Read before writing the table.
+
+## How to draw
+
+- Show, then tell. Draw a result with a shape whether or not the member asked: one chart per point, titled with the finding, with two or three sentences around it. A result's `draw` line names the chart. A single figure or a status is a tile or a table, not a chart. Use an artifact where the host makes them.
+- Open a plan, scenario, forecast or comparison answer with a summary card: the finding in one line, three or four returned figures as tiles with unit and window, the action, and the main caveat.
+- Ask for the detailed response format only on the call whose result you will chart.
+- Draw from the result's points or an embedded Lifesight artifact's data. Where they disagree on a unit, follow `provenance` and say so.
+- Plot only returned points, labelled exactly as returned with unit and currency, named in the member's words and never by a field name. Never interpolate, extrapolate or label a spot between two points. No generated images: no check can read their figures.
+- One unit per axis. A ROAS is a multiplier with no currency; a CPA is per outcome, lower is better. Across orders of magnitude, use a log scale or a panel each, and say which.
+- Caption every chart with the model, the window and the tool; `check_figures` covers a chart's figures too. If data is missing, show a table and say what is missing.
 
 ## Rules that hold for every step
 
