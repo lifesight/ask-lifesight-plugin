@@ -28,6 +28,8 @@ No money moves in any of them: no payment runs and no ad-platform spend changes.
    approve or reject in Lifesight. It never promotes on its own.
 3. It returns an `approval_id` (or a handle while the solve runs) and when the request expires. Tell the member it
    is waiting for their approval in Lifesight, with the link the result carries.
+   Quote the fresh proposal's channel amounts and requested budget in the returned currency.
+   Keep the saved plan separate, even when both requests used identical inputs.
 4. Asked whether it went through: `get_approval_status` with that `approval_id`. The decision and the execution are
    separate: an approved proposal can still be executing, or its outcome unknown. Only `execution_status`
    `applied` confirms the promotion. Never say a plan was promoted on any other status.
