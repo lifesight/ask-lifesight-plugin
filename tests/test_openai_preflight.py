@@ -54,7 +54,7 @@ class PreflightTests(unittest.TestCase):
             shutil.copytree(ROOT / directory, self.root / directory)
         overrides = preflight.skill_overrides(self.root)
         self.assertEqual({path.parent.name for path in overrides}, {
-            "budget-reallocation", "saturation-and-headroom", "weekly-performance-readout",
+            "budget-reallocation", "data-health", "saturation-and-headroom", "weekly-performance-readout",
         })
         shared = {path.relative_to(self.root): path.read_bytes()
                   for path in (self.root / "skills").glob("*/SKILL.md")}

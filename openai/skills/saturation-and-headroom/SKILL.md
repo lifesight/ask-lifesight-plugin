@@ -1,15 +1,19 @@
 ---
 name: saturation-and-headroom
-description: "How far a channel can scale before returns fall, from its own response curve: headroom, marginal return, saturation level. Use for 'can I scale X', 'is Meta saturated'."
+description: Use for channel saturation, response curves, marginal cost and spend headroom over the modeled period.
 ---
 # Saturation and headroom
+
+## Report the reliability of the curve
+
+Read the exact `curve_period` dates. Include `scale_note` when supplied and identify missing markers. If the result omits scale verification, explicitly say the returned figures do not establish the scale. Report unavailable weekly spend separately. Never treat missing scale metadata as proof that the scale is wrong. Use operating and optimized markers as returned. Do not infer an optimum from a sampled point. Negative spend headroom means operating spend is above the modeled optimum. Keep full-period spend separate from modeled outcome units and from the quarterly optimizer.
 
 ## When to use
 "How far can I scale Google", "is Meta saturated", "where do returns fall off".
 
 ## How
 1. `get_workspace_context` for the champion model, KPI, currency and exact channel names. For a cross-channel overview, start with `get_current_budget_allocation` or `get_mmm_report` with `sections` `marginal_roas`. State the period of that overview.
-2. `get_channel_saturation_curves` for the channel on that model with `response_format` `detailed` (concise carries no curve points); pass `target_roas` only if the member named one. Use one call per channel requested or selected from the overview. The curve reports spend over its own period in the model currency and modeled outcome in the KPI's units. A cap of N/A comes with a note: relay the note (the return stays above the target up to the last spend on the curve).
+2. `get_channel_saturation_curves` for the channel on that model with `response_format` `detailed` (concise carries no curve points); pass `target_roas` only if the member named one. Use one call per channel requested or selected from the overview. The curve reports spend over its own period in the model currency and modeled outcome in the KPI's units. For an unavailable cap relay the actual note. A return target does not apply to a count KPI.
 3. Use the cross-channel report if the member asks how that channel compares. Keep the report's period and the curve's period explicit.
 
 ## Output
