@@ -2,7 +2,8 @@
 
 Sources checked 2026-10-05: developers.openai.com/plugins/deploy/submission,
 submission-errors, build/plugins, build/skills and plugin-guidelines.
-Requires PyYAML; Pillow is required only when raster branding is present.
+OAuth profile checked 2026-12-19 against the submission guide and production discovery.
+Requires jsonschema and PyYAML; Pillow is required only when raster branding is present.
 """
 from __future__ import annotations
 
@@ -125,6 +126,50 @@ def skill_overrides(root: Path) -> dict[Path, Path]:
     return overrides
 
 
+# Lifesight uses a public OAuth client with dynamic registration. Pin the complete
+# extension so no credentials, extra client settings or alternate hosts can ship.
+MCP_EXTENSIONS = {
+    "com.openai": {
+        "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://ask.lifesight.io/oauth/authorize",
+            "tokenUrl": "https://ask.lifesight.io/oauth/token",
+            "registrationUrl": "https://ask.lifesight.io/oauth/register",
+            "client": {"mode": "dcr"},
+        }
+    }
+}
+
+
+def check_mcp(mcp: dict) -> list[str]:
+    """Apply the same production profile to the source and extracted ZIP."""
+    import jsonschema
+
+    servers = mcp.get("mcpServers")
+    if not isinstance(servers, dict) or set(servers) != {"ask-lifesight"}:
+        return ["mcp.json: expected only the ask-lifesight server"]
+    server = servers["ask-lifesight"]
+    if (not isinstance(server, dict) or server.get("url") != "https://ask.lifesight.io/mcp"
+            or server.get("type") != "streamable-http"):
+        return ["mcp.json: expected the production HTTPS streamable-http endpoint"]
+    if server.get("extensions") != MCP_EXTENSIONS:
+        return ["mcp.json: extensions.com.openai.auth requires type=oauth, client.mode=dcr and the "
+                "production authorizationUrl, tokenUrl and registrationUrl without extra fields"]
+    if "headers" in server:
+        return ["mcp.json: runtime headers are forbidden in the public package"]
+
+    # The vendored 1.0.0 schema predates OpenAI server extensions. Permit only
+    # the validated extension on streamable HTTP, keeping the base schema intact.
+    schema = json.loads((Path(__file__).parent / "schemas/mcp.schema.json").read_text())
+    schema["$defs"]["streamableHttpServer"]["properties"]["extensions"] = {"const": MCP_EXTENSIONS}
+    try:
+        jsonschema.validate(mcp, schema)
+    except jsonschema.ValidationError:
+        # A schema error may include submitted credentials. Never echo the payload.
+        return ["mcp.json: invalid MCP schema or unsupported fields"]
+    return []
+
+
 def check_source(root: Path, *, submission: bool = False) -> list[str]:
     import yaml
 
@@ -189,15 +234,7 @@ def check_source(root: Path, *, submission: bool = False) -> list[str]:
             error = image_error(path)
             require(error is None, f"{field}: {error}")
     require(not iface.get("screenshots"), "screenshots require a portal scan reporting UI; this package has no UI template")
-    servers = mcp.get("mcpServers", {})
-    require(isinstance(servers, dict) and len(servers) == 1, "this review package requires exactly one MCP server")
-    if isinstance(servers, dict):
-        for name, server in servers.items():
-            require(text_ok(name, 128) and isinstance(server, dict), "invalid MCP server declaration")
-            if isinstance(server, dict):
-                require(server.get("type") == "streamable-http" and https_ok(server.get("url")), "public MCP must use a remote HTTPS streamable-http endpoint")
-                require(not any(k in server for k in ("headers", "env", "command")), "public MCP config must not carry runtime credentials or local commands")
-                require(not server.get("extensions", {}).get("com.openai", {}).get("review"), "one-server review cases must have only the plugin-level declaration")
+    problems.extend(check_mcp(mcp))
     review = openai.get("review", {})
     publication = openai.get("publication", {})
     if not isinstance(review, dict) or not isinstance(publication, dict):

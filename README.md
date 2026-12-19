@@ -13,7 +13,7 @@ Figures are sourced from tool results; model forecasts and optimisation results 
 
 The same package is a ChatGPT plugin: `plugin.json` (the open agent-plugins manifest with OpenAI's
 `extensions.com.openai.interface` block), `mcp.json` (the server at `https://ask.lifesight.io/mcp`), the
-thirteen skills with their references and the brand assets. `uv run --no-project --with jsonschema --with pyyaml python -I scripts/build_openai_zip.py --draft`
+thirteen skills with their references and the brand assets. `uv run --no-project --with jsonschema --with pyyaml --with pillow python -I scripts/build_openai_zip.py --draft`
 runs local package and ZIP checks and writes `dist/ask-lifesight-chatgpt.zip` for the Plugins dashboard;
 `docs/CHATGPT_LISTING.md` records the listing fields, the search terms and what the owner supplies at
 submission.

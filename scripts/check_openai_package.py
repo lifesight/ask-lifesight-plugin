@@ -4,7 +4,7 @@ the agent-plugins.org schemas (vendored in scripts/schemas/), the listing fields
 URLs, the asset rules (square, 48 px or more), the control-character rule, the skill sizes, the version the two
 plugin manifests share, and the copy rules the guidelines state (no "MCP" or "Plugin" in the name, no pricing
 language, nothing steering the model, no figure in model-visible prose). Exit 1 on any failure; the ZIP is
-built only after it. Needs `jsonschema` and `PyYAML`: `uv run --no-project --with jsonschema --with pyyaml python -I scripts/check_openai_package.py`.
+built only after it. Needs jsonschema, PyYAML and Pillow: `uv run --no-project --with jsonschema --with pyyaml --with pillow python -I scripts/check_openai_package.py`.
 With `--submission` it also demands what the dashboard requires at MCP review and the listing cannot carry until the
 owner has them: `review.demo_recording_url` (CG3.4). Country declarations in the ZIP are optional; verify targeting in the portal."""
 from __future__ import annotations
@@ -20,7 +20,6 @@ ROOT = Path(__file__).resolve().parents[1]
 LIMITS = {"displayName": 30, "shortDescription": 30, "longDescription": 4000, "developerName": 80}
 URL_FIELDS = ("websiteURL", "supportURL", "privacyPolicyURL", "termsOfServiceURL")
 COPY_FIELDS = ("displayName", "shortDescription", "longDescription")
-SERVER_URL = "https://ask.lifesight.io/mcp"
 # "promotion" is the product's own word for making a plan the workspace default (no money moves); the guideline's
 # "promotions" are marketing offers, caught here by their offer words (promo, promotional offer, special offer)
 PRICING = re.compile(
@@ -143,10 +142,8 @@ def main(argv: list[str] | None = None) -> int:
         print("\n".join(f"FAIL {p}" for p in problems))
         return 1
     manifest = json.loads((ROOT / "plugin.json").read_text())
-    mcp = json.loads((ROOT / "mcp.json").read_text())
     claude = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
     validate_schema(manifest, ROOT / "scripts/schemas/plugin.schema.json", problems, "plugin.json")
-    validate_schema(mcp, ROOT / "scripts/schemas/mcp.schema.json", problems, "mcp.json")
     if manifest.get("version") != claude.get("version"):
         fail(f"plugin.json version {manifest.get('version')!r} differs from .claude-plugin/plugin.json "
              f"{claude.get('version')!r}: one plugin, one version", problems)
@@ -211,9 +208,6 @@ def main(argv: list[str] | None = None) -> int:
     if FIGURE.search(notes) or CONTROL.search(notes):
         fail("publication.release_notes carries a figure or a control character", problems)
     check_review(openai, problems, submission=submission)
-    server = mcp["mcpServers"].get("ask-lifesight", {})
-    if server.get("url") != SERVER_URL or server.get("type") != "streamable-http":
-        fail(f"mcp.json must name the listed server {SERVER_URL} over streamable-http: {server}", problems)
     skills = sorted(p for p in (ROOT / "skills").iterdir() if p.is_dir())
     if not skills:
         fail("no skills", problems)

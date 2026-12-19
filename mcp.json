@@ -3,7 +3,20 @@
   "mcpServers": {
     "ask-lifesight": {
       "type": "streamable-http",
-      "url": "https://ask.lifesight.io/mcp"
+      "url": "https://ask.lifesight.io/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://ask.lifesight.io/oauth/authorize",
+            "tokenUrl": "https://ask.lifesight.io/oauth/token",
+            "registrationUrl": "https://ask.lifesight.io/oauth/register",
+            "client": {
+              "mode": "dcr"
+            }
+          }
+        }
+      }
     }
   }
 }

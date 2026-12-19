@@ -1,8 +1,7 @@
 # The ChatGPT plugin listing (WP-CG3.1)
 
-**Preflight update, 2026-10-05:** prepared version 0.2.1; countries US, GB, AU, NZ; seven malformed skill
-front matters corrected; draft ZIP inspected. Review materials, production readiness and portal scans remain
-separate. See `docs/CHATGPT_SUBMISSION.md` for the current workflow.
+The 0.3.0 draft includes explicit OAuth dynamic client registration for the production MCP server.
+See [the submission runbook](CHATGPT_SUBMISSION.md) for review materials and portal checks.
 
 What the package for the ChatGPT Plugins dashboard is, where each listing field comes from, the search
 terms the directory should match, and what the owner supplies at submission (WP-CG3.4). The plan is
@@ -11,11 +10,11 @@ terms the directory should match, and what the owner supplies at submission (WP-
 ## The package
 
 ```
-uv run --no-project --with jsonschema --with pyyaml python -I scripts/build_openai_zip.py --draft
+uv run --no-project --with jsonschema --with pyyaml --with pillow python -I scripts/build_openai_zip.py --draft
 ```
 
 runs the local source and final ZIP checks (`scripts/check_openai_package.py`, which needs
-`jsonschema` and `PyYAML`, and fails when a required dependency is missing; `-I` keeps a broken user site out of the way) and
+`jsonschema`, `PyYAML` and `Pillow`, and fails when a required dependency is missing; `-I` keeps a broken user site out of the way) and
 writes `dist/ask-lifesight-chatgpt.zip`:
 
 | Path | What it is | Source |
@@ -99,7 +98,7 @@ the harness's selection eval), the commerce declaration and the release notes; t
 - ~~The Claude side (`.mcp.json`, `server.json`) still names `https://mcp.lifesight.io/mcp`~~ **CLOSED,
   verified 2026-10-06:** `.mcp.json`, `mcp.json`, `server.json`'s `remotes` and the README's install
   section all name `https://ask.lifesight.io/mcp`. The old 1.0 host appears nowhere in this repository
-  except in this note. `server.json` DOES still say version 0.1.0 while the plugin manifests say 0.2.1
+  except in this note. `server.json` DOES still say version 0.1.0 while the plugin manifests say 0.3.0
   (the registry entry was published at 0.1.0) — that half of the finding stands, and it is the Claude
   listing build's change, not this one; the checker compares the two plugin manifests only.
 - Three skills quote member utterances and argument formats with figures ("Meta says 4x", "what if I cut 10%",

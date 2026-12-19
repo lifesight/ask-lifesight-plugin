@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build and inspect the public portable ZIP; --draft and --submission are explicit.
 
-Requires jsonschema and PyYAML. This builds a package, never uploads or submits it.
+Requires jsonschema, PyYAML and Pillow. This builds a package, never uploads or submits it.
 """
 from __future__ import annotations
 

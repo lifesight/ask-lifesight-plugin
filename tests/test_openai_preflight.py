@@ -49,6 +49,60 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(preflight.check_source(self.root), [])
         self.assertEqual(preflight.check_zip(self.archive()), [])
 
+    def test_oauth_required_in_source_and_zip_in_both_modes(self):
+        path = self.root / "mcp.json"
+        mcp = json.loads(path.read_text())
+        del mcp["mcpServers"]["ask-lifesight"]["extensions"]
+        path.write_text(json.dumps(mcp))
+        archive = self.archive()
+        for submission in (False, True):
+            for errors in (preflight.check_source(self.root, submission=submission),
+                           preflight.check_zip(archive, submission=submission)):
+                self.assertTrue(any("extensions.com.openai.auth" in error for error in errors))
+
+    def test_dcr_requires_exact_public_endpoints_and_no_secrets(self):
+        source = (self.root / "mcp.json").read_text()
+        for field in ("type", "authorizationUrl", "tokenUrl", "registrationUrl", "client"):
+            with self.subTest(missing=field):
+                mcp = json.loads(source)
+                auth = mcp["mcpServers"]["ask-lifesight"]["extensions"]["com.openai"]["auth"]
+                del auth[field]
+                self.assertTrue(preflight.check_mcp(mcp))
+        for change in (
+            {"type": "none"}, {"client": {"mode": "provided"}},
+            {"authorizationUrl": "http://ask.lifesight.io/oauth/authorize"},
+            {"tokenUrl": "https://ask.lifesight.io.example.org/oauth/token"},
+            {"registrationUrl": "https://ask.lifesight.io/oauth/register?token=secret-fixture"},
+            {"client": {"mode": "dcr", "clientSecret": "secret-fixture"}},
+            {"clientSecret": "secret-fixture"},
+        ):
+            with self.subTest(change=change):
+                mcp = json.loads(source)
+                mcp["mcpServers"]["ask-lifesight"]["extensions"]["com.openai"]["auth"].update(change)
+                errors = preflight.check_mcp(mcp)
+                self.assertTrue(errors)
+                self.assertNotIn("secret-fixture", str(errors))
+
+    def test_openai_extension_does_not_allow_other_server_fields(self):
+        for change in (
+            {"extensions": None}, {"extensions": {"com.openai": []}},
+            {"headers": {"Authorization": "secret-fixture"}}, {"env": {}},
+            {"command": "local"}, {"unknown": "secret-fixture"},
+            {"url": "https://staging.example.org/mcp"}, {"type": "sse"},
+        ):
+            with self.subTest(change=change):
+                mcp = json.loads((self.root / "mcp.json").read_text())
+                mcp["mcpServers"]["ask-lifesight"].update(change)
+                errors = preflight.check_mcp(mcp)
+                self.assertTrue(errors)
+                self.assertNotIn("secret-fixture", str(errors))
+
+    def test_submission_checks_pass_with_video_metadata_in_test_fixture(self):
+        self.update_manifest(lambda m: m["extensions"]["com.openai"]["review"].update(
+            demo_recording_url="https://example.org/test-fixture"))
+        self.assertEqual(preflight.check_source(self.root, submission=True), [])
+        self.assertEqual(preflight.check_zip(self.archive(), submission=True), [])
+
     def test_build_uses_chatgpt_overrides_at_standard_skill_paths(self):
         for directory in (".claude-plugin", "docs", "openai", "scripts"):
             shutil.copytree(ROOT / directory, self.root / directory)
@@ -66,6 +120,12 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
         with zipfile.ZipFile(self.root / "dist/ask-lifesight-chatgpt.zip") as archive:
+            self.assertEqual(archive.read("mcp.json"), (self.root / "mcp.json").read_bytes())
+            server = json.loads(archive.read("mcp.json"))["mcpServers"]["ask-lifesight"]
+            auth = server["extensions"]["com.openai"]["auth"]
+            self.assertEqual(auth["type"], "oauth")
+            self.assertEqual(auth["client"], {"mode": "dcr"})
+            self.assertEqual(auth["registrationUrl"], "https://ask.lifesight.io/oauth/register")
             packaged = {path.relative_to(self.root).as_posix()
                         for path in (self.root / "skills").rglob("*") if path.is_file()}
             self.assertEqual({path for path in archive.namelist() if path.startswith("skills/")}, packaged)

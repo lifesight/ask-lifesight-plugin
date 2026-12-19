@@ -1,6 +1,6 @@
-# ChatGPT submission runbook — updated 5 October 2026
+# ChatGPT submission runbook — updated 19 December 2026
 
-The public package is prepared as version `0.2.1`. Draft setup, review submission and publication are
+The public package is prepared as version `0.3.0`. Draft setup, review submission and publication are
 separate milestones. Local checks cannot prove portal scan outcomes, reviewer access or production health.
 
 ## What is prepared
@@ -17,10 +17,16 @@ original source; the public ZIP excludes them.
 ## Build a draft ZIP
 
 Draft mode checks package structure and present metadata while allowing unfinished review materials.
+Both modes validate the source and the extracted ZIP against the same Lifesight OAuth configuration.
+The `ask-lifesight` server declares `extensions.com.openai.auth` with `type=oauth` and
+`client.mode=dcr`. The authorization, token and registration URLs must match
+[production discovery](https://ask.lifesight.io/.well-known/oauth-authorization-server/oauth).
+If those endpoints change, update `mcp.json` and the expected values in `scripts/openai_preflight.py`
+together. Keep credentials out of the package. Test registration and login through the portal.
 
 ```bash
-uv run --no-project --with jsonschema --with pyyaml python -I scripts/check_openai_package.py
-uv run --no-project --with jsonschema --with pyyaml python -I scripts/build_openai_zip.py --draft
+uv run --no-project --with jsonschema --with pyyaml --with pillow python -I scripts/check_openai_package.py
+uv run --no-project --with jsonschema --with pyyaml --with pillow python -I scripts/build_openai_zip.py --draft
 ```
 
 The builder checks the actual ZIP, including its manifests, skill YAML, paths and assets. It includes only
@@ -35,7 +41,7 @@ Use the intended verified publisher and project when creating the draft and conn
    cannot prove either. Follow the current portal's project eligibility checks.
 2. Upload the valid ZIP with its MCP server included; resolve upload validation errors before proceeding.
 3. Open MCPs, Connect. Confirm `https://ask.lifesight.io/mcp` and OAuth. Obtain the portal's exact challenge
-   URL and token. The owner selected `https://ask.lifesight.io`; a token has not been issued yet.
+   URL and token for `https://ask.lifesight.io` if verification is required.
 4. Deploy the prepared gateway configuration with that token, check public HTTP 200 and exact `text/plain`
    body, then verify in the portal. G01's deployment worktree is `ls4x/k8s-wt-g01-domain`. Keep the token
    out of chat and audit reports.
@@ -69,9 +75,9 @@ Review the saved draft and exercised production experience before submitting for
 Final-metadata mode demands the actual demo URL and complete review definitions. Online checks remain separate.
 
 ```bash
-uv run --no-project --with jsonschema --with pyyaml python -I scripts/check_openai_package.py --submission
-uv run --no-project --with jsonschema --with pyyaml python -I scripts/build_openai_zip.py --submission
-uv run --no-project --with pyyaml python -I tests/test_openai_preflight.py
+uv run --no-project --with jsonschema --with pyyaml --with pillow python -I scripts/check_openai_package.py --submission
+uv run --no-project --with jsonschema --with pyyaml --with pillow python -I scripts/build_openai_zip.py --submission
+uv run --no-project --with jsonschema --with pyyaml --with pillow python -I tests/test_openai_preflight.py
 ```
 
 Country declarations are optional in the ZIP. Omitting them preserves portal targeting; an explicit empty
