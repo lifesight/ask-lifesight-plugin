@@ -23,7 +23,9 @@ VIEWS = {
     "scenario-planning": (
         "Use the completed scenario comparison with matching KPI and currency. "
         "Show every INR amount including CPA, allocations and deltas with exactly two decimal places "
-        "in prose and tables. Preserve returned deltas. Keep modeled Leads as counts and ROAS as a multiplier."
+        "in prose and tables. Preserve returned deltas. Keep modeled Leads as counts and ROAS as a multiplier. "
+        "Display modeled Leads with exactly two decimal places and no currency symbol in the answer, "
+        "tables and fallback charts. Use the returned CPA, never recompute it from rounded Leads."
     ),
     "experiment-readout": (
         "For a lift or significance question, display the chart by default even without a chart request. "

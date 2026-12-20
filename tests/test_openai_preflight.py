@@ -184,6 +184,8 @@ class PreflightTests(unittest.TestCase):
             comparison = archive.read("skills/scenario-planning/SKILL.md").decode()
             self.assertIn("CPA, allocations and deltas with exactly two decimal places", comparison)
             self.assertIn("Keep modeled Leads as counts and ROAS as a multiplier", comparison)
+            self.assertIn("Display modeled Leads with exactly two decimal places and no currency symbol", comparison)
+            self.assertIn("never recompute it from rounded Leads", comparison)
             self.assertIn("Never scale the monthly amount into a quarter", budget)
             self.assertIn("Preserve the returned channel deltas and totals", budget)
             curve = archive.read("skills/saturation-and-headroom/SKILL.md").decode()
