@@ -126,16 +126,15 @@ def skill_overrides(root: Path) -> dict[Path, Path]:
     return overrides
 
 
-# Lifesight uses a public OAuth client with dynamic registration. Pin the complete
-# extension so no credentials, extra client settings or alternate hosts can ship.
+# A metadata document identifies ChatGPT to workspace policy. Opaque DCR IDs
+# are generic clients. Pin this package only, leaving other clients unchanged.
 MCP_EXTENSIONS = {
     "com.openai": {
         "auth": {
             "type": "oauth",
             "authorizationUrl": "https://ask.lifesight.io/oauth/authorize",
             "tokenUrl": "https://ask.lifesight.io/oauth/token",
-            "registrationUrl": "https://ask.lifesight.io/oauth/register",
-            "client": {"mode": "dcr"},
+            "client": {"mode": "cimd"},
         }
     }
 }
@@ -153,8 +152,8 @@ def check_mcp(mcp: dict) -> list[str]:
             or server.get("type") != "streamable-http"):
         return ["mcp.json: expected the production HTTPS streamable-http endpoint"]
     if server.get("extensions") != MCP_EXTENSIONS:
-        return ["mcp.json: extensions.com.openai.auth requires type=oauth, client.mode=dcr and the "
-                "production authorizationUrl, tokenUrl and registrationUrl without extra fields"]
+        return ["mcp.json: extensions.com.openai.auth requires type=oauth, client.mode=cimd and the "
+                "production authorizationUrl and tokenUrl without extra fields"]
     if "headers" in server:
         return ["mcp.json: runtime headers are forbidden in the public package"]
 

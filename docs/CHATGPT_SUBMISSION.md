@@ -19,10 +19,11 @@ original source; the public ZIP excludes them.
 Draft mode checks package structure and present metadata while allowing unfinished review materials.
 Both modes validate the source and the extracted ZIP against the same Lifesight OAuth configuration.
 The `ask-lifesight` server declares `extensions.com.openai.auth` with `type=oauth` and
-`client.mode=dcr`. The authorization, token and registration URLs must match
-[production discovery](https://ask.lifesight.io/.well-known/oauth-authorization-server/oauth).
-If those endpoints change, update `mcp.json` and the expected values in `scripts/openai_preflight.py`
-together. Keep credentials out of the package. Test registration and login through the portal.
+`client.mode=cimd`. Confirm that [production discovery](https://ask.lifesight.io/.well-known/oauth-authorization-server/oauth)
+advertises `client_id_metadata_document_supported=true` and that the authorization and token URLs match.
+The [OpenAI client](https://developers.openai.com/plugins/build/auth) supplies its own metadata URL.
+Omit `registrationUrl`, client IDs and secrets from this ZIP. Leave DCR enabled on the shared
+server for existing clients. Claude Code uses the separate `.mcp.json` configuration.
 
 ```bash
 uv run --no-project --with jsonschema --with pyyaml --with pillow python -I scripts/check_openai_package.py
@@ -42,10 +43,18 @@ Use the intended verified publisher and project when creating the draft and conn
 2. Upload the valid ZIP with its MCP server included; resolve upload validation errors before proceeding.
 3. Open MCPs, Connect. Confirm `https://ask.lifesight.io/mcp` and OAuth. Obtain the portal's exact challenge
    URL and token for `https://ask.lifesight.io` if verification is required.
-4. Deploy the prepared gateway configuration with that token, check public HTTP 200 and exact `text/plain`
-   body, then verify in the portal. G01's deployment worktree is `ls4x/k8s-wt-g01-domain`. Keep the token
-   out of chat and audit reports.
-5. Connect and authenticate, wait for the tool scan, inspect all discovered tools and any findings. After
+4. Start from current production gateway configuration. Preserve the deployed image and existing OAuth
+   settings. Check that the challenge URL is unused before setting `OPENAI_APPS_CHALLENGE_TOKEN`.
+   Verify HTTP 200 and the exact token as `text/plain` before confirming in the portal.
+   Keep the token out of chat and audit reports.
+5. Confirm the portal saved CIMD. An existing draft may retain its previous OAuth client. Reconnect
+   with fresh consent and check `get_workspace_context` for `data.mcp.host=chatgpt`. Stop if it says
+   `other`. Check the selected OAuth client before changing workspace settings.
+6. On an isolated test workspace, confirm a read works in Claude with ChatGPT disabled. Confirm that
+   the same read in ChatGPT requires opt-in. Add ChatGPT while preserving existing clients, verify
+   both can read, then revoke only the test ChatGPT connection and verify Claude can still refresh
+   and read. Restore the workspace settings. Never widen the generic client policy to pass this check.
+7. Wait for the tool scan, inspect all discovered tools and any findings. After
    server fixes use Reconnect or Rescan as appropriate. Do not scan staging and call it production proof.
 
 ## Required closeout before review

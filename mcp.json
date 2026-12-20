@@ -10,9 +10,8 @@
             "type": "oauth",
             "authorizationUrl": "https://ask.lifesight.io/oauth/authorize",
             "tokenUrl": "https://ask.lifesight.io/oauth/token",
-            "registrationUrl": "https://ask.lifesight.io/oauth/register",
             "client": {
-              "mode": "dcr"
+              "mode": "cimd"
             }
           }
         }

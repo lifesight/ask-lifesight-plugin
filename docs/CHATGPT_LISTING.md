@@ -1,6 +1,6 @@
 # The ChatGPT plugin listing (WP-CG3.1)
 
-The 0.3.0 draft includes explicit OAuth dynamic client registration for the production MCP server.
+The 0.3.0 draft includes OAuth Client ID Metadata Document (CIMD) authentication for the production MCP server.
 See [the submission runbook](CHATGPT_SUBMISSION.md) for review materials and portal checks.
 
 What the package for the ChatGPT Plugins dashboard is, where each listing field comes from, the search

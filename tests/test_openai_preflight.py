@@ -60,9 +60,9 @@ class PreflightTests(unittest.TestCase):
                            preflight.check_zip(archive, submission=submission)):
                 self.assertTrue(any("extensions.com.openai.auth" in error for error in errors))
 
-    def test_dcr_requires_exact_public_endpoints_and_no_secrets(self):
+    def test_cimd_requires_exact_public_endpoints_and_no_secrets(self):
         source = (self.root / "mcp.json").read_text()
-        for field in ("type", "authorizationUrl", "tokenUrl", "registrationUrl", "client"):
+        for field in ("type", "authorizationUrl", "tokenUrl", "client"):
             with self.subTest(missing=field):
                 mcp = json.loads(source)
                 auth = mcp["mcpServers"]["ask-lifesight"]["extensions"]["com.openai"]["auth"]
@@ -73,7 +73,10 @@ class PreflightTests(unittest.TestCase):
             {"authorizationUrl": "http://ask.lifesight.io/oauth/authorize"},
             {"tokenUrl": "https://ask.lifesight.io.example.org/oauth/token"},
             {"registrationUrl": "https://ask.lifesight.io/oauth/register?token=secret-fixture"},
-            {"client": {"mode": "dcr", "clientSecret": "secret-fixture"}},
+            {"client": {"mode": "cimd", "clientSecret": "secret-fixture"}},
+            {"client": {"mode": "cimd", "clientId": "mcp_opaque"}},
+            {"client": {"mode": "dcr"}},
+            {"registrationUrl": "https://ask.lifesight.io/oauth/register"},
             {"clientSecret": "secret-fixture"},
         ):
             with self.subTest(change=change):
@@ -82,6 +85,18 @@ class PreflightTests(unittest.TestCase):
                 errors = preflight.check_mcp(mcp)
                 self.assertTrue(errors)
                 self.assertNotIn("secret-fixture", str(errors))
+
+    def test_dcr_fallback_is_rejected_in_source_and_zip_even_with_valid_registration_url(self):
+        path = self.root / "mcp.json"
+        mcp = json.loads(path.read_text())
+        auth = mcp["mcpServers"]["ask-lifesight"]["extensions"]["com.openai"]["auth"]
+        auth.update(client={"mode": "dcr"}, registrationUrl="https://ask.lifesight.io/oauth/register")
+        path.write_text(json.dumps(mcp))
+        archive = self.archive()
+        for submission in (False, True):
+            for errors in (preflight.check_source(self.root, submission=submission),
+                           preflight.check_zip(archive, submission=submission)):
+                self.assertTrue(any("client.mode=cimd" in error for error in errors))
 
     def test_openai_extension_does_not_allow_other_server_fields(self):
         for change in (
@@ -124,8 +139,8 @@ class PreflightTests(unittest.TestCase):
             server = json.loads(archive.read("mcp.json"))["mcpServers"]["ask-lifesight"]
             auth = server["extensions"]["com.openai"]["auth"]
             self.assertEqual(auth["type"], "oauth")
-            self.assertEqual(auth["client"], {"mode": "dcr"})
-            self.assertEqual(auth["registrationUrl"], "https://ask.lifesight.io/oauth/register")
+            self.assertEqual(auth["client"], {"mode": "cimd"})
+            self.assertNotIn("registrationUrl", auth)
             packaged = {path.relative_to(self.root).as_posix()
                         for path in (self.root / "skills").rglob("*") if path.is_file()}
             self.assertEqual({path for path in archive.namelist() if path.startswith("skills/")}, packaged)
