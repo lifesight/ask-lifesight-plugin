@@ -222,6 +222,11 @@ class PreflightTests(unittest.TestCase):
             health = archive.read("skills/data-health/SKILL.md").decode()
             self.assertIn("Skip charts for that request", health)
             self.assertIn("one row per record", health)
+            inventory = health.split("## Workspace-wide freshness")[1].split("## When to use")[0]
+            self.assertLess(inventory.index("embedded display tool available, call it once"), inventory.index("copy `data.source_table`"))
+            self.assertIn("Do not repeat the interactive table", inventory)
+            self.assertIn("historical model scenario", budget.lower())
+            self.assertIn("Keep each solve’s allocation separate", budget)
 
     def test_override_cannot_hide_missing_shared_drawing_rules(self):
         for directory in ("docs", "openai", "scripts"):

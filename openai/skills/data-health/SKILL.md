@@ -10,10 +10,12 @@ first.
 ## Workspace-wide freshness
 
 1. Call `get_workspace_context`, then immediately call `get_data_source_health` without an integration filter. Use the workspace list. Only drill into sync history if the member asks about a specific source or its runs.
-2. Start the first answer with the returned total and attention count, followed by the complete table. Copy `data.source_table` when present. Otherwise build it from `data.integrations`, one row per record, including live, paused, setup and attention sources. Preserve duplicate display names. Never substitute a few examples or “and others” for healthy rows.
+2. Keep the inventory read’s `data.visual` for the complete interactive source table. A later cue-card read must not replace this reference. Include every integration in the inventory, one row per record, including live, paused, setup and attention sources. Preserve duplicate display names.
 3. Use these five columns in order. **Source | Health | State | Integration updated | Last successful sync**. Keep timezone information. `updated_at` belongs only in Integration updated. Use unavailable for a missing time. An update, an active state or a model's data window cannot establish the last successful sync.
 4. Read `get_cue_cards` once after the health read for corroboration. Use the inline cards when provided. Never replace the source list with cards. If cards are unavailable, report the health results anyway.
-5. Before sending, count the table rows excluding the header. They must match the number of returned integrations. If the result is truncated or the count differs from `data.total`, state how many rows are missing when known. Do not claim full coverage. Call `check_figures` on the draft and use the checked result.
+5. Verify the inventory row count against `data.total`. If truncated or incomplete, disclose the gap and never imply full coverage. Call `check_figures` on the draft and use the checked result.
+6. For a complete verified inventory with `data.visual` and the embedded display tool available, call it once with the inventory’s exact `result_ref` and `version` before replying, unless the member requested text only. The paginated Source health table fulfills the full inventory requirement. Lead the reply with total, live, attention and setup counts, then name the stuck sources. Do not repeat the interactive table in Markdown.
+7. Native fallback only. If the view is unavailable or fails, or the member requests text only, copy `data.source_table` when present. Otherwise build a complete Markdown table from the returned `data.integrations`. Check its row count excluding the header. Never substitute a few examples for healthy rows.
 
 ## When to use
 "Is the data fresh", "is the Meta connector working", "why is Google missing from the report", "did the

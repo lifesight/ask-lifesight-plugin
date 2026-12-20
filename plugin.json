@@ -69,10 +69,10 @@
               "expected_behavior": "Choose two consecutive complete weeks within the SPendModel champion's reported window. Run get_mmm_report on that model for each week using explicit start_date and end_date and the same requested sections, including contributions and platform_spend. Report returned spend in INR and Leads as counts. Use get_data_source_health to explain relevant gaps and distinguish source freshness from the model's historical coverage. If an anomaly's cause cannot be corroborated within the matching dates, leave it unresolved. If two weeks lack usable coverage, explain the gap and avoid an unsupported comparison."
             },
             {
-              "description": "Budget reallocation: where next quarter's spend should move to get more from the same total.",
-              "prompt": "Where should next quarter's budget move to get more from the same spend?",
+              "description": "Compare quarterly channel allocations using the champion model’s own planning window.",
+              "prompt": "For SPendModel’s quarterly planning window, where should the budget move to get more from the same spend?",
               "tools_triggered": "get_workspace_context, get_current_budget_allocation, start_budget_optimisation, get_budget_optimisation, get_channel_saturation_curves, check_figures",
-              "expected_behavior": "Use the champion model, mode=maximise and time_period=quarter. Read the current allocation as context and leave total_budget unset so the optimiser uses its own baseline for the requested horizon. Poll get_budget_optimisation if the solve returns a handle. State the returned total, currency, period and disclosed defaults, and explain moves using the returned allocation and relevant channel curves. The solve may create and retire temporary scenarios. No named plan is saved and no promotion is requested."
+              "expected_behavior": "Use the champion model, mode=maximise and time_period=quarter. Read the current allocation as context and leave total_budget unset so the optimiser uses its own baseline for the requested horizon. Poll get_budget_optimisation if the solve returns a handle. Give the exact model-derived dates and identify an elapsed window as historical. State the returned total, currency, period and disclosed defaults, and explain moves using the returned allocation and relevant channel curves. The solve may create and retire temporary scenarios. No named plan is saved and no promotion is requested."
             },
             {
               "description": "Use the sample champion SPendModel and its LinkedIn channel to distinguish spend headroom from modeled outcome.",
