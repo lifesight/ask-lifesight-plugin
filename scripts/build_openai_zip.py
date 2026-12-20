@@ -16,6 +16,25 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist" / "ask-lifesight-chatgpt.zip"
 
 
+def chatgpt_skill(shared: Path, selected: Path, guidance: str) -> str:
+    """Keep the server-exported drawing rules even when a ChatGPT override replaces the body."""
+    drawing = "## How to draw\n"
+    rules = "## Rules that hold for every step\n"
+    source = shared.read_text(encoding="utf-8")
+    body = source if shared == selected else selected.read_text(encoding="utf-8")
+    if source.count(drawing) != 1 or source.count(rules) != 1 or body.count(rules) != 1:
+        raise ValueError(f"{shared.parent.name}: missing or duplicate drawing/rules boundary")
+    _, _, tail = source.partition(drawing)
+    instructions, boundary, _ = tail.partition(rules)
+    if not boundary or not instructions.strip() or not guidance.strip():
+        raise ValueError(f"{shared.parent.name}: missing visual guidance")
+    if shared != selected:
+        if drawing in body:
+            raise ValueError(f"{selected}: drawing rules are supplied by the shared export")
+        body = body.replace(rules, drawing + instructions + rules)
+    return body.replace(rules, guidance.strip() + "\n\n" + rules)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -33,6 +52,19 @@ def main() -> int:
     spec.loader.exec_module(module)
     overrides = module.skill_overrides(ROOT)
 
+    visual_path = ROOT / "openai" / "visuals.md"
+    if visual_path.is_symlink() or not visual_path.is_file():
+        parser.error("openai/visuals.md must be a regular file")
+    guidance = visual_path.read_text(encoding="utf-8")
+    # Validate the composition before opening the output archive.
+    manifests = {}
+    for path in sorted((ROOT / "skills").glob("*/SKILL.md")):
+        relative = path.relative_to(ROOT)
+        try:
+            manifests[relative] = chatgpt_skill(path, overrides.get(relative, path), guidance)
+        except ValueError as exc:
+            parser.error(str(exc))
+
     OUT.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as archive:
         for name in ("plugin.json", "mcp.json"):
@@ -43,7 +75,10 @@ def main() -> int:
                     relative = path.relative_to(ROOT)
                     if relative == Path("assets/icon.svg"):  # Claude's separate marketplace icon
                         continue
-                    archive.write(overrides.get(relative, path), relative.as_posix())
+                    if relative in manifests:
+                        archive.writestr(relative.as_posix(), manifests[relative])
+                    else:
+                        archive.write(overrides.get(relative, path), relative.as_posix())
     problems = module.check_zip(OUT, submission=args.submission)
     if problems:
         OUT.unlink()

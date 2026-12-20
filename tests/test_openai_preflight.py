@@ -172,11 +172,58 @@ class PreflightTests(unittest.TestCase):
             for path, content in shared.items():
                 packed = archive.read(path.as_posix())
                 self.assertEqual((self.root / path).read_bytes(), content)
-                if path in overrides:
-                    self.assertEqual(packed, overrides[path].read_bytes())
-                    self.assertNotEqual(packed, content)
-                else:
-                    self.assertEqual(packed, content)
+                if path.name != "SKILL.md":
+                    self.assertEqual(packed, overrides[path].read_bytes() if path in overrides else content)
+                    continue
+                # A replaced body must retain the exported rules without modifying Claude's copy.
+                text = packed.decode()
+                drawing = content.decode().split("## How to draw\n", 1)[1].split("## Rules that hold", 1)[0]
+                self.assertEqual(text.count("## How to draw\n"), 1, path)
+                self.assertIn(drawing, text)
+                self.assertEqual(text.count("### Render the answer in ChatGPT"), 1, path)
+                self.assertIn("render an inline chart by default", text)
+                self.assertIn("If plotting is unavailable", text)
+                self.assertIn("Never send data to an external chart service", text)
+                self.assertIn("check_figures", text)
+                self.assertNotIn(b"### Render the answer in ChatGPT", content)
+            self.assertIn("grouped bar chart", weekly)
+            self.assertIn("diverging horizontal bar chart", budget)
+            self.assertIn("skip the chart", budget)
+            self.assertIn("last successful sync unavailable", weekly)
+            self.assertIn("connection status only", weekly)
+            self.assertIn("legend outside", weekly)
+            self.assertIn("symmetric limits", budget)
+            for chart in (weekly, budget):
+                self.assertIn("No bar-end labels", chart)
+                self.assertIn("constrained layout", chart)
+            status = budget.split("## Existing proposal or default status")[1].split("## When to use")[0]
+            for tool in ("get_approval_status", "get_workspace_context"):
+                self.assertIn(tool, status)
+            self.assertIn("Only `applied`", status)
+            self.assertIn("Never select by plan name alone", status)
+            for reply in (status, budget.split("## Output")[1]):
+                self.assertIn("Never print approval IDs, plan IDs", reply)
+            reference = archive.read("skills/budget-reallocation/references/saving-and-promotion.md").decode()
+            self.assertIn("IDs only in tool arguments", reference)
+            self.assertIn("Review in Lifesight", reference)
+            self.assertIn("Do not repeat a write", reference)
+            self.assertIn("render the actual response curve inline", curve)
+            health = archive.read("skills/data-health/SKILL.md").decode()
+            self.assertIn("Skip charts for that request", health)
+            self.assertIn("one row per record", health)
+
+    def test_override_cannot_hide_missing_shared_drawing_rules(self):
+        for directory in ("docs", "openai", "scripts"):
+            shutil.copytree(ROOT / directory, self.root / directory)
+        path = self.root / "skills/weekly-performance-readout/SKILL.md"
+        path.write_text(path.read_text().replace("## How to draw", "## Missing"))
+        result = subprocess.run(
+            [sys.executable, "-I", str(self.root / "scripts/build_openai_zip.py"), "--draft"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("weekly-performance-readout: missing or duplicate", result.stderr)
+        self.assertFalse((self.root / "dist/ask-lifesight-chatgpt.zip").exists())
 
     def test_builder_cannot_silently_fall_back_to_native_instructions(self):
         for directory in ("docs", "openai", "scripts"):

@@ -10,6 +10,12 @@ Three different acts. Name each one correctly: members act on what they are told
 
 No money moves in any of them: no payment runs and no ad-platform spend changes.
 
+## Member-facing replies
+
+Use names in the reply and IDs only in tool arguments. Omit identifiers from every table, link label and follow-up. Keep the exact returned review URL behind a “Review in Lifesight” link. Never display a bare URL. Confirm the named save separately from the pending proposal. Show the proposal terms, channel split, expiry, decision and execution state when available.
+
+For a status check, use the original request in this conversation, even when another plan has the same name. Read the current default separately with `get_workspace_context`. Show the proposal name, decision, execution and current default name. If execution and the current default disagree, report both. Do not repeat a write.
+
 ## Saving
 
 1. Only when the member asks to save, keep, name or share a plan.

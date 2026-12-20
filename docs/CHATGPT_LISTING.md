@@ -27,7 +27,9 @@ writes `dist/ask-lifesight-chatgpt.zip`:
 
 The Claude manifest uses its own `assets/icon.svg`. The ChatGPT ZIP excludes that file.
 
-The ChatGPT builder uses `openai/skills/<name>/SKILL.md` in place of the matching shared skill manifest. It validates those files and writes them under the usual `skills/<name>/SKILL.md` paths in the ZIP. The shared `skills/` directory remains the source for Claude.
+The ChatGPT builder uses `openai/skills/<name>/SKILL.md` in place of the matching shared skill manifest. It validates those files and writes them under the usual `skills/<name>/SKILL.md` paths in the ZIP. The builder keeps the exported `## How to draw` section once in each of the thirteen workflows and adds `openai/visuals.md` only inside the packaged manifests. The shared `skills/` directory remains the source for Claude.
+
+Check the original prompts in fresh chats. Expect weekly spend bars, a budget change chart and a response curve with a table for each. Verify the full source table, the separate approval link and the three refusal paths. Native plotting depends on host availability. When unavailable, require an explicit limitation and a grounded table. No embedded app resource is added by this package.
 
 Left out on purpose: `.claude-plugin/`, `.mcp.json`, `server.json`, `hooks/`, `guidance/`, `docs/`, `README.md`
 (Claude Code, the MCP Registry and this repo's own readers). A ZIP carrying app references (`apps` or an

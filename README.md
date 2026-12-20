@@ -96,7 +96,9 @@ uses the server configured at `https://ask.lifesight.io/mcp`. Its server-side pl
 depend on the deployment configuration and client support. The ChatGPT plugin ZIP includes
 all thirteen skills and twenty references even when server playbook discovery is disabled.
 The build overlays the manifests and references under `openai/skills/` at their matching
-archive paths. It leaves Claude's files, hooks, OAuth negotiation and version alone.
+archive paths. Every packaged skill inherits the shared drawing section and the ChatGPT
+rendering instructions in [openai/visuals.md](openai/visuals.md). The build leaves Claude's
+files, hooks, OAuth negotiation and version alone.
 
 ## House style
 

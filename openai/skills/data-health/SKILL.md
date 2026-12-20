@@ -34,7 +34,7 @@ Use `get_data_source_health` with `integration` and the exact name from the list
 
 ## After the table
 
-Name the stuck sources and explain the next action for each failure type. For a requested source history, show rows landed by run from oldest to newest and mark the short run. A workspace status table needs no chart or attachment.
+Name the stuck sources and explain the next action for each failure type. For a requested source history, show rows landed by run from oldest to newest and mark the short run. For a workspace inventory, the complete status table and returned counts are the visual. Skip charts for that request. For an explicit sync history with multiple dated observations, render an inline chart of returned rows by run and include the supporting table.
 
 ## Refuse
 Saying the data is fine when a source's health was not returned; guessing when a sync will run or when a
