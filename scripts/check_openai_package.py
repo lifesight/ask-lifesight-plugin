@@ -94,7 +94,9 @@ def check_review(openai: dict, problems: list[str], *, submission: bool) -> None
         if submission:
             fail("review: the submission needs extensions.com.openai.review (test cases, demo recording)", problems)
         return
-    names = tool_names()
+    # The shared catalogue stays identical for Claude. ChatGPT can additionally discover
+    # this read-only tool for an eligible OAuth grant and a verified renderer bundle.
+    names = tool_names() | {"show_analysis"}
     cases = review.get("test_cases", {})
     for kind, count in REVIEW_COUNTS.items():
         items = cases.get(kind, [])

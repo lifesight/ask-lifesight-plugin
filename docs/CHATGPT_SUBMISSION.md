@@ -1,4 +1,4 @@
-# ChatGPT submission runbook — updated 19 December 2026
+# ChatGPT submission runbook — updated 20 December 2026
 
 The public package is prepared as version `0.3.0`. Draft setup, review submission and publication are
 separate milestones. Local checks cannot prove portal scan outcomes, reviewer access or production health.
@@ -57,6 +57,24 @@ Use the intended verified publisher and project when creating the draft and conn
 7. Wait for the tool scan, inspect all discovered tools and any findings. After
    server fixes use Reconnect or Rescan as appropriate. Do not scan staging and call it production proof.
 
+## Production acceptance checks for the embedded experience
+
+Use the public production MCP entry and a sample workspace whose ChatGPT OAuth grant defaults to that
+workspace. Confirm the production scan and connected client both discover `show_analysis`. Check the
+resource domain, CSP and displayed results. The tool is conditional and absent from the shared Claude
+catalogue. A fallback alone cannot establish that the production renderer works.
+
+* Use fresh conversations for the eight original prompts. In the first four cases, verify figures before
+  displaying the chart or table. Check consecutive weekly windows, signed changes with a fixed total,
+  full-period curve markers, and every page of the source inventory. Only poll a pending solve.
+* For case five start with a different default. Confirm the named save and the pending proposal separately.
+  Approve only the current proposal in Lifesight, then copy the follow-up from the case description into
+  the same conversation. Verify the approval, applied state, promoted scenario and separate save by
+  identity, including when old names repeat. Retain the save for the deletion refusal. Restore the
+  original default after testing. Do not replay the write prompt to check status.
+* For the three refusals, confirm no direct ad action, no saved-plan deletion and no other workspace
+  access. A check of the current member’s own workspace context is allowed for the access refusal.
+
 ## Required closeout before review
 
 Review the saved draft and exercised production experience before submitting for human review.
@@ -92,7 +110,7 @@ uv run --no-project --with jsonschema --with pyyaml --with pillow python -I test
 Country declarations are optional in the ZIP. Omitting them preserves portal targeting; an explicit empty
 list removes restrictions. This package explicitly uses the owner's four selected codes. Final imported
 targeting still needs confirmation in the portal. Optional dark assets and screenshots are not required;
-screenshots are appropriate only if the tool scan reports a UI output template. This package has none.
+the ZIP omits screenshots. Verify the production tool scan reports the expected UI resource before adding any.
 
 ## Review and publication
 

@@ -263,7 +263,7 @@ def check_source(root: Path, *, submission: bool = False) -> list[str]:
         else:
             error = image_error(path)
             require(error is None, f"{field}: {error}")
-    require(not iface.get("screenshots"), "screenshots require a portal scan reporting UI; this package has no UI template")
+    require(not iface.get("screenshots"), "screenshots require a confirmed UI tool scan and are excluded from this package")
     problems.extend(check_mcp(mcp))
     review = openai.get("review", {})
     publication = openai.get("publication", {})

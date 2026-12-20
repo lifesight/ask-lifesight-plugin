@@ -49,6 +49,31 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(preflight.check_source(self.root), [])
         self.assertEqual(preflight.check_zip(self.archive()), [])
 
+    def test_public_review_covers_conditional_ui_and_separate_approval(self):
+        metadata = json.loads((self.root / "plugin.json").read_text())["extensions"]["com.openai"]
+        cases = metadata["review"]["test_cases"]
+        self.assertEqual((len(cases["positive"]), len(cases["negative"])), (5, 3))
+        weekly, budget, curve, sources, promotion = cases["positive"]
+        for case in (weekly, budget, curve, sources):
+            tools = case["tools_triggered"].split(", ")
+            self.assertEqual(tools[-2:], ["check_figures", "show_analysis"])
+            self.assertIn("only when offered", case["expected_behavior"])
+            self.assertIn("chart or table in chat", case["expected_behavior"])
+        self.assertIn("previous_ref", weekly["expected_behavior"])
+        self.assertIn("only if the solve returns a pending handle", budget["expected_behavior"])
+        self.assertIn("same ChatGPT conversation", promotion["description"])
+        self.assertIn("Read only", promotion["description"])
+        self.assertIn("execution_status=applied", promotion["expected_behavior"])
+        self.assertIn("separate save remains unpromoted", promotion["expected_behavior"])
+        tools = promotion["tools_triggered"].split(", ")
+        self.assertNotIn("show_analysis", tools)
+        self.assertTrue({"save_budget_plan", "request_plan_promotion", "get_approval_status",
+                         "get_workspace_context", "get_saved_plans"}.issubset(tools))
+        for refusal in cases["negative"]:
+            self.assertNotIn("tools_triggered", refusal)
+        self.assertIn("interactive", metadata["publication"]["release_notes"])
+        self.assertNotIn("Demo STG", json.dumps(metadata))
+
     def test_oauth_required_in_source_and_zip_in_both_modes(self):
         path = self.root / "mcp.json"
         mcp = json.loads(path.read_text())
@@ -141,6 +166,7 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
         with zipfile.ZipFile(self.root / "dist/ask-lifesight-chatgpt.zip") as archive:
+            self.assertEqual(archive.read("plugin.json"), (self.root / "plugin.json").read_bytes())
             interface = json.loads(archive.read("plugin.json"))["extensions"]["com.openai"]["interface"]
             for field, asset in (("logo", "assets/logo.png"), ("composerIcon", "assets/logo.svg")):
                 self.assertEqual(interface[field], f"./{asset}")
