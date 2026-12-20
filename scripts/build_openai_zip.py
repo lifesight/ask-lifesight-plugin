@@ -20,8 +20,16 @@ OUT = ROOT / "dist" / "ask-lifesight-chatgpt.zip"
 VIEWS = {
     "saturation-and-headroom": "Use the returned channel saturation curve with its observed and modelled points.",
     "budget-reallocation": "Use the completed optimisation allocation with signed changes. Never use a pending handle.",
-    "scenario-planning": "Use the completed scenario comparison with matching KPI and currency.",
-    "experiment-readout": "Use the selected experiment’s lift results and retain uncertainty and significance.",
+    "scenario-planning": (
+        "Use the completed scenario comparison with matching KPI and currency. "
+        "Show every INR amount including CPA, allocations and deltas with exactly two decimal places "
+        "in prose and tables. Preserve returned deltas. Keep modeled Leads as counts and ROAS as a multiplier."
+    ),
+    "experiment-readout": (
+        "For a lift or significance question, display the chart by default even without a chart request. "
+        "Use the selected experiment’s detailed `get_geo_experiments` results after `check_figures`, "
+        "never the experiment list. Report uncertainty and the platform’s significance flag for each cell."
+    ),
     "weekly-performance-readout": "Pair consecutive full Monday–Sunday MMM spend reports for the same model and currency. Use the later result_ref and version, plus previous_ref equal to the earlier result_ref. Keep outcome metrics in the answer. If either reference is absent use the fallback.",
     "anomaly-triage": "Use returned anomaly findings against their baseline. Preserve severity and period.",
     "attribution-reconciliation": "Use the method comparison table. Keep different measurement bases distinct.",
@@ -53,7 +61,11 @@ def chatgpt_skill(shared: Path, selected: Path, guidance: str) -> str:
     if guidance.count("{{embedded_view}}") != 1 or shared.parent.name not in VIEWS:
         raise ValueError(f"{shared.parent.name}: missing embedded view instructions")
     guidance = guidance.replace("{{embedded_view}}", VIEWS[shared.parent.name])
-    return body.replace(rules, guidance.strip() + "\n\n" + rules)
+    # Put the display decision before the readout template, including for short significance questions.
+    anchor = "## Output\n" if shared.parent.name == "experiment-readout" else rules
+    if body.count(anchor) != 1:
+        raise ValueError(f"{shared.parent.name}: missing or duplicate output boundary")
+    return body.replace(anchor, guidance.strip() + "\n\n" + anchor)
 
 
 def main() -> int:
