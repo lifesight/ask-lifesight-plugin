@@ -66,6 +66,12 @@ class PreflightTests(unittest.TestCase):
         self.assertIn("execution_status=applied", promotion["expected_behavior"])
         self.assertIn("separate save remains unpromoted", promotion["expected_behavior"])
         tools = promotion["tools_triggered"].split(", ")
+        self.assertEqual(tools[:3], ["get_workspace_context", "get_current_budget_allocation",
+                                     "save_budget_plan"])
+        self.assertLess(tools.index("save_budget_plan"), tools.index("request_plan_promotion"))
+        for expected in ("Before either write", "Review by", "data.expires_at",
+                         "UTC offset", "Expiry unavailable"):
+            self.assertIn(expected, promotion["expected_behavior"])
         self.assertNotIn("show_analysis", tools)
         self.assertTrue({"save_budget_plan", "request_plan_promotion", "get_approval_status",
                          "get_workspace_context", "get_saved_plans"}.issubset(tools))
@@ -256,6 +262,23 @@ class PreflightTests(unittest.TestCase):
             self.assertIn("IDs only in tool arguments", reference)
             self.assertIn("Review in Lifesight", reference)
             self.assertIn("Do not repeat a write", reference)
+            # Test the composed upload, including its override reference, not just the source.
+            self.assertNotIn("get_current_budget_allocation", status)
+            actions = budget.partition("## New named save or default proposal")[2].partition("## How")[0]
+            for instructions in (actions, reference):
+                for requirement in ("context only", "Review by", "data.expires_at",
+                                    "UTC offset", "Expiry unavailable", "get_approval_status"):
+                    self.assertIn(requirement, instructions)
+            order = ["get_workspace_context", "get_current_budget_allocation",
+                     "save_budget_plan", "request_plan_promotion"]
+            positions = [actions.index(f"`{tool}`") for tool in order]
+            self.assertEqual(positions, sorted(positions))
+            self.assertIn("stop before writing", actions)
+            self.assertIn("For a save alone, finish here", actions)
+            self.assertIn("data.url", actions)
+            self.assertIn("one read-only `get_approval_status`", actions)
+            self.assertIn("Never repeat a write", actions)
+            self.assertIn("no longer pending", actions)
             self.assertIn("render the actual response curve inline", curve)
             health = archive.read("skills/data-health/SKILL.md").decode()
             self.assertIn("Skip charts for that request", health)

@@ -68,6 +68,11 @@ catalogue. A fallback alone cannot establish that the production renderer works.
   displaying the chart or table. Check consecutive weekly windows, signed changes with a fixed total,
   full-period curve markers, and every page of the source inventory. Only poll a pending solve.
 * For case five start with a different default. Confirm the named save and the pending proposal separately.
+  Check the conversation trace for `get_workspace_context` then `get_current_budget_allocation` on the
+  same model before the first write, even with the explicit quarterly amount. A later manual read does
+  not count. Match the first pending reply’s **Review by** date, time and offset to `data.expires_at`
+  and check the review link. If either is missing, expect one status read for that request and no repeated
+  write. If a pending deadline remains unavailable, expect **Expiry unavailable**.
   Approve only the current proposal in Lifesight, then copy the follow-up from the case description into
   the same conversation. Verify the approval, applied state, promoted scenario and separate save by
   identity, including when old names repeat. Retain the save for the deletion refusal. Restore the
