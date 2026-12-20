@@ -24,7 +24,9 @@ description: Use for marketing allocation, optimization, saving and promoting pl
 "What if I increase Google by 20%" is an ordinary optimisation with one channel pinned: `constraint_type` `Custom` and `channel_overrides` with `min_spend` and `max_spend` both at the target figure. Take the channel's current spend from `get_current_budget_allocation` and pass the figure the member wants; never do the percentage yourself. A floor with no ceiling is not a pin.
 
 ## Output
-For spend and pacing follow references/plan-report.md. Show INR amounts with two decimal places and use the returned totals. Keep leads as counts. For a save or default change follow references/saving-and-promotion.md and use the fresh proposal's figures in the review reply.
+For spend and pacing follow references/plan-report.md. Use the returned totals. Format every INR amount with exactly two decimal places, including CPA, marginal CPA, spend and deltas in both prose and tables. Read current and optimized CPA from `overall_current_cpa` and `overall_cpa` under `totals` or `allocation.summary`. Use the plan's reporting values, never a ratio calculated from rounded leads or a different current-budget period. Keep Leads as counts and ROAS as a multiplier.
+
+Use `headroom_pct` relative to current spend. For negative headroom say “the optimum is X% below current spend.” Never say “current spend is X% above the optimum” using that percentage. Quote the model's exact plan window, including when it is historical. For a save or default change follow references/saving-and-promotion.md and use the fresh proposal's figures in the review reply.
 
 A table of channels with current spend, optimised spend and the delta as the result gives them; the forecast outcome; two sentences on why the top moves make sense from the curves. Say what was held and what moved. The solve creates a temporary scenario and can retire earlier scratch scenarios from the same conversation. Describe the returned result as a what-if. On an explicit request to keep it, use `save_budget_plan` with the member's name, confirmed total in the model currency, horizon and constraints. It needs `lifesight.write` and leaves the workspace default unchanged. Poll its handle for confirmation if the save runs in the background.
 
@@ -38,5 +40,5 @@ Inventing a budget, a horizon or a constraint the member did not state; promisin
 - Start with `get_workspace_context` if you have not this session: it names the workspaces, the champion model, its KPI, currency and data window, the promoted plan, today's date.
 - Quote figures exactly as the tool results give them, with their unit and currency. The server computes totals, shares and deltas where they are given; quote those rather than computing your own.
 - A `needs_input` warning is a question to put to the member with the options it lists, never a value to guess. A `no_data` warning is a fact to state, never a reason to call again with the same arguments.
-- Before you show figures you did not read verbatim, call `check_figures` with your draft and show its `redacted_draft` if any figure is unverified.
+- For an allocation recommendation, run `check_figures` on the formatted draft before answering. Use its `redacted_draft` if any figure is unverified. Do not repeat a solve or a write to verify formatting.
 - Every result carries `provenance`: which platform read each figure came from. Name the model and the window once, so the member knows what the figures rest on.
