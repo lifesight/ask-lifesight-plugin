@@ -165,6 +165,10 @@ class PreflightTests(unittest.TestCase):
             budget = archive.read("skills/budget-reallocation/SKILL.md").decode()
             self.assertIn("Never scale the monthly amount into a quarter", budget)
             self.assertIn("Preserve the returned channel deltas and totals", budget)
+            curve = archive.read("skills/saturation-and-headroom/SKILL.md").decode()
+            self.assertIn("Current spend is the denominator", curve)
+            self.assertIn("The modeled optimum is about X% below current spend", curve)
+            self.assertIn("Never say “current spend is X% above the optimum”", curve)
             for path, content in shared.items():
                 packed = archive.read(path.as_posix())
                 self.assertEqual((self.root / path).read_bytes(), content)

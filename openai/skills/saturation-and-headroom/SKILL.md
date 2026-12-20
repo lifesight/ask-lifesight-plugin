@@ -6,7 +6,14 @@ description: Use for channel saturation, response curves, marginal cost and spen
 
 ## Report the reliability of the curve
 
-Read the exact `curve_period` dates. Include `scale_note` when supplied and identify missing markers. If the result omits scale verification, explicitly say the returned figures do not establish the scale. Report unavailable weekly spend separately. Never treat missing scale metadata as proof that the scale is wrong. For both prose and chart labels, copy the full-period spend from `operating_point.spend` and `optimized_point.spend`. Use `headroom_spend` and `headroom_pct` as returned, with current spend as the percentage denominator. Never recompute these figures. Use `curve_points` only to draw the sampled line. Even at the same `spend_pct`, a sample can differ from a named marker. The marker wins. If a marker is missing, label it unavailable and never substitute a sample. Format INR spend and marginal CPA with exactly two decimals. Negative spend headroom means operating spend is above the modeled optimum. Keep full-period spend separate from modeled outcome units and from the quarterly optimizer.
+Read the exact `curve_period` dates. Include `scale_note` when supplied and identify missing markers. If the result omits scale verification, explicitly say the returned figures do not establish the scale. Report unavailable weekly spend separately. Never treat missing scale metadata as proof that the scale is wrong. For both prose and chart labels, copy the full-period spend from `operating_point.spend` and `optimized_point.spend`. Use `curve_points` only to draw the sampled line. Even at the same `spend_pct`, a sample can differ from a named marker. The marker wins. If a marker is missing, label it unavailable and never substitute a sample. Format INR spend and marginal CPA with exactly two decimals. Keep full-period spend separate from modeled outcome units and from the quarterly optimizer.
+
+## Explain spend headroom relative to current spend
+
+Copy `headroom_spend` and `headroom_pct` exactly as returned. Label the signed percentage “Change from current spend to the modeled optimum” in tables and charts. Current spend is the denominator. Never recompute the percentage or reverse the comparison.
+
+- Negative headroom means current spend exceeds the modeled optimum. Say “The modeled optimum is about X% below current spend” using the magnitude of the returned percentage. Never say “current spend is X% above the optimum” because that uses a different denominator.
+- For positive headroom, describe the optimum as above current spend. For zero spend headroom, say the two spend levels match. If the percentage is unavailable, omit the percentage comparison.
 
 ## When to use
 "How far can I scale Google", "is Meta saturated", "where do returns fall off".
@@ -28,5 +35,5 @@ Reading a point off the curve yourself (drawing the returned points is fine; lab
 - Start with `get_workspace_context` if you have not this session: it names the workspaces, the champion model, its KPI, currency and data window, the promoted plan, today's date.
 - Quote figures exactly as the tool results give them, with their unit and currency. The server computes totals, shares and deltas where they are given; quote those rather than computing your own.
 - A `needs_input` warning is a question to put to the member with the options it lists, never a value to guess. A `no_data` warning is a fact to state, never a reason to call again with the same arguments.
-- Before answering, compare every marker label to its named field, then call `check_figures` on the formatted draft. Use its `redacted_draft` if any figure is unverified.
+- Before answering, compare every marker label to its named field, verify that every headroom percentage uses current spend as its base, then call `check_figures` on the formatted draft. Use its `redacted_draft` if any figure is unverified.
 - Every result carries `provenance`: which platform read each figure came from. Name the model and the window once, so the member knows what the figures rest on.

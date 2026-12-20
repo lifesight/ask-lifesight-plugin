@@ -78,7 +78,7 @@
               "description": "Use the sample champion SPendModel and its LinkedIn channel to distinguish spend headroom from modeled outcome.",
               "prompt": "For LinkedIn on the SPendModel champion model, what does its response curve say about room to scale? Give the spend period and units.",
               "tools_triggered": "get_workspace_context, get_channel_saturation_curves, check_figures",
-              "expected_behavior": "Use get_workspace_context to select SPendModel and pass the exact LinkedIn channel and model_id to get_channel_saturation_curves with response_format=detailed. Report the start and end dates from curve_period and use INR for spend over the full period. If the tool reports negative spend headroom, explain that operating spend is above the modeled optimum. Describe modeled outcome in its own KPI units when supported. Surface the curve's scale caveat and any unavailable markers from the result."
+              "expected_behavior": "Use get_workspace_context to select SPendModel and pass the exact LinkedIn channel and model_id to get_channel_saturation_curves with response_format=detailed. Report the start and end dates from curve_period and use INR for spend over the full period. For negative spend headroom, describe the modeled optimum as below current spend. Use current spend as the denominator and never reverse the percentage comparison. Describe modeled outcome in its own KPI units when supported. Surface the curve's scale caveat and any unavailable markers from the result."
             },
             {
               "description": "Data health: whether the numbers can be trusted this week.",
