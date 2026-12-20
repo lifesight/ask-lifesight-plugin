@@ -41,6 +41,8 @@ def main() -> int:
             for path in sorted((ROOT / directory).rglob("*")):
                 if path.is_file() and "__pycache__" not in path.parts:
                     relative = path.relative_to(ROOT)
+                    if relative == Path("assets/icon.svg"):  # Claude's separate marketplace icon
+                        continue
                     archive.write(overrides.get(relative, path), relative.as_posix())
     problems = module.check_zip(OUT, submission=args.submission)
     if problems:

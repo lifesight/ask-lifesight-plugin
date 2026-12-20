@@ -141,6 +141,11 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
         with zipfile.ZipFile(self.root / "dist/ask-lifesight-chatgpt.zip") as archive:
+            interface = json.loads(archive.read("plugin.json"))["extensions"]["com.openai"]["interface"]
+            for field, asset in (("logo", "assets/logo.png"), ("composerIcon", "assets/logo.svg")):
+                self.assertEqual(interface[field], f"./{asset}")
+                self.assertEqual(archive.read(asset), (self.root / asset).read_bytes())
+            self.assertNotIn("assets/icon.svg", archive.namelist())
             self.assertEqual(archive.read("mcp.json"), (self.root / "mcp.json").read_bytes())
             server = json.loads(archive.read("mcp.json"))["mcpServers"]["ask-lifesight"]
             auth = server["extensions"]["com.openai"]["auth"]
@@ -151,6 +156,15 @@ class PreflightTests(unittest.TestCase):
                         for path in (self.root / "skills").rglob("*") if path.is_file()}
             self.assertEqual({path for path in archive.namelist() if path.startswith("skills/")}, packaged)
             self.assertFalse(any(path.startswith("openai/") for path in archive.namelist()))
+            weekly = archive.read("skills/weekly-performance-readout/SKILL.md").decode()
+            self.assertIn("always call `check_figures`", weekly)
+            self.assertIn("even for verbatim figures", weekly)
+            self.assertIn("`redacted_draft`", weekly)
+            self.assertNotIn("figures you did not read verbatim", weekly)
+            self.assertLess(weekly.index("`get_data_source_health`"), weekly.index("`check_figures`"))
+            budget = archive.read("skills/budget-reallocation/SKILL.md").decode()
+            self.assertIn("Never scale the monthly amount into a quarter", budget)
+            self.assertIn("Preserve the returned channel deltas and totals", budget)
             for path, content in shared.items():
                 packed = archive.read(path.as_posix())
                 self.assertEqual((self.root / path).read_bytes(), content)

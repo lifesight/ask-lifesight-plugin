@@ -56,7 +56,7 @@
           "Which channels have room to scale?"
         ],
         "brandColor": "#1b3a5c",
-        "composerIcon": "./assets/logo.png",
+        "composerIcon": "./assets/logo.svg",
         "logo": "./assets/logo.png"
       },
       "review": {

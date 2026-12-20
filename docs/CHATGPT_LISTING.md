@@ -22,7 +22,10 @@ writes `dist/ask-lifesight-chatgpt.zip`:
 | `plugin.json` | the manifest, the open `agent-plugins.org` 1.0.0 schema with OpenAI's `extensions.com.openai.interface` block | this repo |
 | `mcp.json` | the MCP mapping: `ask-lifesight` over streamable HTTP at `https://ask.lifesight.io/mcp` (D-10 as amended 2026-09-23) | this repo |
 | `skills/` | thirteen workflow skills (with their references) with valid YAML | shared `skills/` with the specific ChatGPT manifests from `openai/skills/` |
-| `assets/logo.png` | the square Lifesight mark used for the listing and composer, 718 × 718 pixels | Lifesight-supplied logo |
+| `assets/logo.png` | Listing logo, 718 × 718 pixels | Lifesight multicolour PNG |
+| `assets/logo.svg` | Composer icon, 1024 × 1024 viewBox | Lifesight multicolour vector |
+
+The Claude manifest uses its own `assets/icon.svg`. The ChatGPT ZIP excludes that file.
 
 The ChatGPT builder uses `openai/skills/<name>/SKILL.md` in place of the matching shared skill manifest. It validates those files and writes them under the usual `skills/<name>/SKILL.md` paths in the ZIP. The shared `skills/` directory remains the source for Claude.
 
@@ -47,8 +50,9 @@ Read from `developers.openai.com/plugins/deploy/submission` and `/plugins/build/
 | `capabilities` | 20, each 120 | six grouped capabilities from the assistant-only profile | |
 | `defaultPrompt` | 3, each 128 | three starters for covered weekly periods, budget planning and channel headroom | |
 | `websiteURL`, `supportURL`, `privacyPolicyURL`, `termsOfServiceURL` | HTTPS, 1024 | `https://lifesight.io/mcp/`, `https://lifesight.io/contact-us/`, `https://lifesight.io/privacy-policy/`, `https://lifesight.io/terms-of-service/` | |
-| `logo`, `composerIcon` | square, 48 px or more | `./assets/logo.png` | |
-| `brandColor` | | `#1b3a5c`, the mark's own | |
+| `logo` | square, 48 px or more | `./assets/logo.png` | |
+| `composerIcon` | square, 48 px or more | `./assets/logo.svg` | |
+| `brandColor` | | `#1b3a5c` | |
 
 The plan asked for a subtitle carrying the search terms; the field is 30 characters, so the terms live in the
 description and in `keywords`.
