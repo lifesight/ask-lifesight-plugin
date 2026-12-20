@@ -156,6 +156,17 @@ class PreflightTests(unittest.TestCase):
                         for path in (self.root / "skills").rglob("*") if path.is_file()}
             self.assertEqual({path for path in archive.namelist() if path.startswith("skills/")}, packaged)
             self.assertFalse(any(path.startswith("openai/") for path in archive.namelist()))
+            skills = [name for name in packaged if name.endswith("/SKILL.md")]
+            self.assertEqual(len(skills), 13)
+            for name in skills:
+                content = archive.read(name).decode()
+                self.assertEqual(content.count("`show_analysis`"), 1, name)
+                self.assertNotIn("{{embedded_view}}", content)
+                self.assertIn("`data.visual`", content)
+                self.assertIn("native fallback", content)
+                self.assertNotIn("show_analysis", (self.root / name).read_text())
+            self.assertIn("previous_ref equal to the earlier result_ref", archive.read(
+                "skills/weekly-performance-readout/SKILL.md").decode())
             weekly = archive.read("skills/weekly-performance-readout/SKILL.md").decode()
             self.assertIn("always call `check_figures`", weekly)
             self.assertIn("even for verbatim figures", weekly)

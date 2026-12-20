@@ -16,6 +16,24 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist" / "ask-lifesight-chatgpt.zip"
 
 
+# Only the portable OpenAI build gets this display contract.
+VIEWS = {
+    "saturation-and-headroom": "Use the returned channel saturation curve with its observed and modelled points.",
+    "budget-reallocation": "Use the completed optimisation allocation with signed changes. Never use a pending handle.",
+    "scenario-planning": "Use the completed scenario comparison with matching KPI and currency.",
+    "experiment-readout": "Use the selected experiment’s lift results and retain uncertainty and significance.",
+    "weekly-performance-readout": "Pair consecutive full Monday–Sunday MMM spend reports for the same model and currency. Use the later result_ref and version, plus previous_ref equal to the earlier result_ref. Keep outcome metrics in the answer. If either reference is absent use the fallback.",
+    "anomaly-triage": "Use returned anomaly findings against their baseline. Preserve severity and period.",
+    "attribution-reconciliation": "Use the method comparison table. Keep different measurement bases distinct.",
+    "board-briefing": "Use the contribution breakdown or a relevant saved plan portfolio and retain the verified executive summary.",
+    "creative-performance": "Use the creative spend cells or tactic coverage. Keep qualitative decisions separate from measured performance.",
+    "data-health": "Use the complete source health table only. Integration updates are not successful sync times.",
+    "experiment-roadmap": "Use the experiment list and statuses. Separate completed tests from proposed work.",
+    "model-health-check": "Use the selected model’s diagnostics or model list and preserve the validation caveats.",
+    "pnl-translation": "Use the selected saved plan’s scenario economics. When detail is shortened, only use a complete plan_economics table with one row per total_scenarios, check those totals, disclose the cut and omit partial breakdowns. Show cost assumptions separately and never infer profit from revenue alone.",
+}
+
+
 def chatgpt_skill(shared: Path, selected: Path, guidance: str) -> str:
     """Keep the server-exported drawing rules even when a ChatGPT override replaces the body."""
     drawing = "## How to draw\n"
@@ -32,6 +50,9 @@ def chatgpt_skill(shared: Path, selected: Path, guidance: str) -> str:
         if drawing in body:
             raise ValueError(f"{selected}: drawing rules are supplied by the shared export")
         body = body.replace(rules, drawing + instructions + rules)
+    if guidance.count("{{embedded_view}}") != 1 or shared.parent.name not in VIEWS:
+        raise ValueError(f"{shared.parent.name}: missing embedded view instructions")
+    guidance = guidance.replace("{{embedded_view}}", VIEWS[shared.parent.name])
     return body.replace(rules, guidance.strip() + "\n\n" + rules)
 
 
