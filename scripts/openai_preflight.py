@@ -104,8 +104,27 @@ def _unique_pairs(pairs):
     return result
 
 
+# Both public distributions must keep the complete set of workflows and methods.
+# A partial archive can still have valid JSON and valid individual skills.
+REQUIRED_WORKFLOWS = {
+    "anomaly-triage": ('reading-findings.md',),
+    "attribution-reconciliation": ('reading-incrementality.md', 'settling-a-disagreement.md'),
+    "board-briefing": ('one-page-format.md',),
+    "budget-reallocation": ('constraint-types.md', 'plan-report.md', 'saving-and-promotion.md', 'what-ifs-and-targets.md'),
+    "creative-performance": ('reading-the-matrix.md',),
+    "data-health": ('fixing-a-source.md',),
+    "experiment-readout": ('calibrating-the-model.md', 'reading-the-record.md', 'reading-the-results.md'),
+    "experiment-roadmap": ('ranking-candidates.md',),
+    "model-health-check": ('fit-health-bands.md', 'sections-and-boundaries.md'),
+    "pnl-translation": ('reading-a-saved-plan.md',),
+    "saturation-and-headroom": ('reading-the-curve.md',),
+    "scenario-planning": ('scenario-report.md',),
+    "weekly-performance-readout": ('weekly-signals.md',),
+}
+
+
 def skill_overrides(root: Path) -> dict[Path, Path]:
-    """Map a shared skill's archive path to its ChatGPT-only manifest."""
+    """Replace only existing skill manifests or flat Markdown references in the ZIP."""
     directory = root / "openai" / "skills"
     if directory.parent.is_symlink() or directory.is_symlink():
         raise ValueError("openai/skills: overrides must be inside regular directories")
@@ -116,13 +135,25 @@ def skill_overrides(root: Path) -> dict[Path, Path]:
 
     overrides = {}
     for skill in sorted(directory.iterdir()):
-        source = skill / "SKILL.md"
-        target = Path("skills") / skill.name / "SKILL.md"
+        shared = root / "skills" / skill.name
         if (skill.name.startswith(".") or skill.is_symlink() or not skill.is_dir()
-                or source.is_symlink() or not source.is_file()
-                or not (root / target).is_file() or set(skill.iterdir()) != {source}):
-            raise ValueError(f"{skill.relative_to(root)}: supply one regular SKILL.md for an existing shared skill")
-        overrides[target] = source
+                or shared.is_symlink() or not shared.is_dir() or not any(skill.iterdir())):
+            raise ValueError(f"{skill.relative_to(root)}: expected an existing regular skill")
+        for source in skill.iterdir():
+            if source.name == "references" and not source.is_symlink() and source.is_dir():
+                candidates = list(source.iterdir())
+                if not candidates or (shared / "references").is_symlink():
+                    raise ValueError(f"{source.relative_to(root)}: invalid reference directory")
+            elif source.name == "SKILL.md":
+                candidates = [source]
+            else:
+                raise ValueError(f"{source.relative_to(root)}: unexpected override")
+            for item in candidates:
+                target = shared / item.relative_to(skill)
+                if (item.name.startswith(".") or item.suffix != ".md" or item.is_symlink() or not item.is_file()
+                        or target.is_symlink() or not target.is_file() or not item.read_text(encoding="utf-8").strip()):
+                    raise ValueError(f"{item.relative_to(root)}: expected an existing nonempty Markdown override")
+                overrides[target.relative_to(root)] = item
     return overrides
 
 
@@ -279,6 +310,8 @@ def check_source(root: Path, *, submission: bool = False) -> list[str]:
         for path in directory.rglob("*"):
             if path.is_symlink() or not (path.is_file() or path.is_dir()):
                 problems.append(f"{path.relative_to(root)}: public component must be a regular file/directory")
+    if problems:
+        return problems
     try:
         overrides = skill_overrides(root)
     except (ValueError, OSError) as exc:
@@ -288,6 +321,11 @@ def check_source(root: Path, *, submission: bool = False) -> list[str]:
     skills = root / "skills"
     require(skills.is_dir(), "skills directory missing")
     if skills.is_dir():
+        for workflow, references in REQUIRED_WORKFLOWS.items():
+            require((skills / workflow / "SKILL.md").is_file(), f"{workflow}: required skill missing")
+            for filename in references:
+                ref = skills / workflow / "references" / filename
+                require(ref.is_file() and ref.stat().st_size > 0, f"{workflow}: missing reference {filename}")
         for skill in sorted(skills.iterdir()):
             if not skill.is_dir() or skill.name.startswith(".") or skill.is_symlink():
                 problems.append(f"{skill.name}: immediate regular skill directory required")
@@ -306,8 +344,7 @@ def check_source(root: Path, *, submission: bool = False) -> list[str]:
                 problems.append(f"{skill.name}: invalid YAML front matter or unreadable SKILL.md")
                 continue
             name = data.get("name")
-            if md != default_md:
-                require(name == skill.name, f"{skill.name}: ChatGPT override must use the shared skill name")
+            require(name == skill.name, f"{skill.name}: manifest must use the shared skill name")
             require(text_ok(name, 64) and len(f"{manifest.get('name')}:{name}") <= 64, f"{skill.name}: invalid/overlong skill identity")
             require(text_ok(data.get("description"), 1024, multiline=True), f"{skill.name}: invalid description")
             require(bool(front[2].strip()), f"{skill.name}: empty instructions")
@@ -344,7 +381,7 @@ def check_zip(path: Path, *, submission: bool = False) -> list[str]:
                     problems.append(f"unsupported/encrypted archive member: {name!r}")
                 if info.file_size > 100 * 1024 * 1024:
                     problems.append(f"archive member exceeds 100 MiB: {name!r}")
-                if parts[0] in (".app.json", "hooks", ".git", ".claude-plugin", ".codex-plugin", "openai"):
+                if key.split("/")[0] not in {"plugin.json", "mcp.json", "skills", "assets"}:
                     problems.append(f"public upload includes unsupported/private component: {name!r}")
             entries = {unicodedata.normalize("NFKC", i.filename.rstrip("/")).casefold(): i for i in infos}
             for key in entries:

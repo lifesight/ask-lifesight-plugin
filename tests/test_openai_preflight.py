@@ -122,11 +122,17 @@ class PreflightTests(unittest.TestCase):
         for directory in (".claude-plugin", "docs", "openai", "scripts"):
             shutil.copytree(ROOT / directory, self.root / directory)
         overrides = preflight.skill_overrides(self.root)
-        self.assertEqual({path.parent.name for path in overrides}, {
+        self.assertEqual({path.parent.name for path in overrides if path.name == "SKILL.md"}, {
             "budget-reallocation", "data-health", "saturation-and-headroom", "weekly-performance-readout",
         })
+        self.assertEqual({path.as_posix() for path in overrides if path.name != "SKILL.md"}, {
+            "skills/budget-reallocation/references/plan-report.md",
+            "skills/budget-reallocation/references/saving-and-promotion.md",
+        })
         shared = {path.relative_to(self.root): path.read_bytes()
-                  for path in (self.root / "skills").glob("*/SKILL.md")}
+                  for path in (self.root / "skills").rglob("*.md")}
+        self.assertEqual(len(shared), 33)
+        self.update_manifest(lambda manifest: manifest.update(version="1.2.3"))
 
         result = subprocess.run(
             [sys.executable, "-I", str(self.root / "scripts/build_openai_zip.py"), "--draft"],
@@ -153,6 +159,71 @@ class PreflightTests(unittest.TestCase):
                     self.assertNotEqual(packed, content)
                 else:
                     self.assertEqual(packed, content)
+
+    def test_builder_cannot_silently_fall_back_to_native_instructions(self):
+        for directory in ("docs", "openai", "scripts"):
+            shutil.copytree(ROOT / directory, self.root / directory)
+        for missing in ("data-health/SKILL.md", "budget-reallocation/references/plan-report.md"):
+            path = self.root / "openai/skills" / missing
+            original = path.read_bytes()
+            path.unlink()
+            if not any(path.parent.iterdir()):
+                path.parent.rmdir()
+            result = subprocess.run(
+                [sys.executable, "-I", str(self.root / "scripts/build_openai_zip.py"), "--draft"],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(f"missing ChatGPT override: openai/skills/{missing}", result.stdout)
+            self.assertFalse((self.root / "dist/ask-lifesight-chatgpt.zip").exists())
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(original)
+
+    def test_claude_keeps_native_transport_and_workflows(self):
+        import yaml
+
+        self.assertEqual(json.loads((ROOT / ".mcp.json").read_text()), {
+            "mcpServers": {"ask-lifesight": {"type": "http", "url": "https://ask.lifesight.io/mcp"}},
+        })
+        manifest = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
+        self.assertEqual(manifest["name"], "ask-lifesight")
+        self.assertNotIn("extensions", manifest)
+        self.assertNotIn("skills", manifest)  # default Claude discovery under skills/
+        self.assertEqual(len(preflight.REQUIRED_WORKFLOWS), 13)
+        for name in preflight.REQUIRED_WORKFLOWS:
+            text = (ROOT / "skills" / name / "SKILL.md").read_text()
+            self.assertEqual(yaml.safe_load(text.split("---", 2)[1])["name"], name)
+            self.assertNotIn("ChatGPT", text)
+        for relative in preflight.skill_overrides(ROOT):
+            self.assertNotEqual((ROOT / relative).read_bytes(), (ROOT / "openai" / relative).read_bytes())
+        report = ROOT / "skills/budget-reallocation/references/plan-report.md"
+        self.assertNotIn("two decimal places for INR", report.read_text())
+
+    def test_archive_rejects_claude_transport_and_sidecars(self):
+        for path in (".mcp.json", ".CLAUDE-PLUGIN/plugin.json", "guidance/house-style.md", "hooks/hooks.json"):
+            archive = self.archive(lambda z: z.writestr(path, "{}"))
+            self.assertTrue(any("unsupported/private" in e for e in preflight.check_zip(archive)), path)
+
+    def test_missing_skill_or_method_blocks_source_and_zip(self):
+        for name in ("creative-performance/SKILL.md", "budget-reallocation/references/plan-report.md"):
+            path = self.root / "skills" / name
+            original = path.read_bytes()
+            path.unlink()
+            self.assertTrue(preflight.check_source(self.root))
+            self.assertTrue(preflight.check_zip(self.archive()))
+            path.write_bytes(original)
+
+    def test_reference_overrides_cannot_add_files_or_follow_links(self):
+        refs = self.root / "openai/skills/budget-reallocation/references"
+        refs.mkdir(parents=True)
+        extra = refs / "extra.md"
+        extra.write_text("unlisted")
+        with self.assertRaises(ValueError):
+            preflight.skill_overrides(self.root)
+        extra.unlink()
+        (refs / "plan-report.md").symlink_to(self.root / "plugin.json")
+        with self.assertRaises(ValueError):
+            preflight.skill_overrides(self.root)
 
     def test_invalid_chatgpt_manifest_is_rejected_even_with_valid_shared_skill(self):
         override = self.root / "openai/skills/budget-reallocation/SKILL.md"

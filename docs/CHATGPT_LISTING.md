@@ -61,7 +61,7 @@ subscription, trial, tier, fee, discount or promotional-offer language ("promoti
 making a plan the workspace default and appears once, in the sentence OpenAI requires); nothing that steers the
 model toward this plugin or against another (best, recommended, official, rather than, instead of); no digit at
 all in the listing copy (model-visible prose is not provenance); no tab or control character; every `keywords`
-entry present in the description; one version across `plugin.json` and `.claude-plugin/plugin.json`.
+entry present in the description; a valid semantic version in `plugin.json`.
 
 ## The search terms (for CG3.6's post-listing search check)
 
@@ -91,7 +91,7 @@ the harness's selection eval), the commerce declaration and the release notes; t
 - The domain-verification token into the gateway's `OPENAI_APPS_CHALLENGE_TOKEN` (CG2.2).
 - The repo names `Apache-2.0` in three manifests and carries no LICENSE file (pre-existing on the Claude side);
   a licence is a public contract, so adding the file is the owner's.
-- A re-upload after any change to metadata or skills needs a new version in both plugin manifests.
+- A re-upload after any change to metadata or skills needs a new ChatGPT version in `plugin.json`. Version the Claude package independently.
 
 ## Findings recorded here
 
@@ -100,12 +100,13 @@ the harness's selection eval), the commerce declaration and the release notes; t
   section all name `https://ask.lifesight.io/mcp`. The old 1.0 host appears nowhere in this repository
   except in this note. `server.json` DOES still say version 0.1.0 while the plugin manifests say 0.3.0
   (the registry entry was published at 0.1.0) — that half of the finding stands, and it is the Claude
-  listing build's change, not this one; the checker compares the two plugin manifests only.
+  listing build's change, not this one; the ChatGPT checker validates its own manifest independently.
 - Three skills quote member utterances and argument formats with figures ("Meta says 4x", "what if I cut 10%",
   "+20%"). They are inputs, not platform figures, and they ship to Claude Code already; whether to reword them
   figure-free is a Claude-visible decision for that build.
 - Scheduled tasks: the old builder appended an unverified ChatGPT scheduling promise. Version 0.2.1 removes
   it. Scheduling is not advertised until actual execution is verified.
-- `claude plugin validate .` validates only `.claude-plugin/marketplace.json`; the plugin manifest and the skills
-  are checked by `claude plugin validate --strict .claude-plugin/plugin.json` and `claude plugin validate
-  --strict skills`. These Claude-specific validators were not rerun for the public preflight; the original package is preserved.
+- Check the Claude distribution separately with `claude plugin validate --strict .`. Check the shared
+  skills against MIA with `python scripts/export_plugin_skills.py --check <plugin-checkout>` in MIA.
+  The ZIP builder substitutes four OpenAI skill manifests and two budget references only in the archive.
+  Uploading that ZIP does not release the Claude package or change the listed connector.

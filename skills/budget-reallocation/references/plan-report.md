@@ -6,12 +6,6 @@ concise carries the headline per channel.
 
 ## Which figures you may write
 
-Use the returned spend amounts in the model currency, with two decimal places for INR.
-Quote the server's weekly and monthly totals. Never sum a shortened table, redistribute
-a difference, or substitute the requested budget for the solved spend. If the result
-shows a gap, report it with the budget note. Keep count KPIs and percentages in their
-own units and precision.
-
 1. A field of the result, verbatim.
 2. A total, share or difference the result already carries (the server computes them: quote them).
 3. Nothing else. No estimate, projection, sensitivity, best or worst case, year-over-year or "industry" figure.

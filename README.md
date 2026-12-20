@@ -11,7 +11,7 @@ Figures are sourced from tool results; model forecasts and optimisation results 
 
 ## ChatGPT
 
-The same package is a ChatGPT plugin: `plugin.json` (the open agent-plugins manifest with OpenAI's
+The ChatGPT plugin ZIP contains `plugin.json` (the open agent-plugins manifest with OpenAI's
 `extensions.com.openai.interface` block), `mcp.json` (the server at `https://ask.lifesight.io/mcp`), the
 thirteen skills with their references and the brand assets. `uv run --no-project --with jsonschema --with pyyaml --with pillow python -I scripts/build_openai_zip.py --draft`
 runs local package and ZIP checks and writes `dist/ask-lifesight-chatgpt.zip` for the Plugins dashboard;
@@ -91,10 +91,12 @@ output shape, how to draw the result and what Claude refuses to do (invent a bud
 measurements, call a one-week change a trend), with the deeper method in `references/` files
 Claude reads only when a step needs them.
 
-The skills are written from the server's own playbooks, so the two never disagree. The Ask
-Lifesight server can also serve the same playbooks over MCP (they appear as
-`Lifesight_MCP:<name>` in Claude Code); where it does, the plugin's copies are the same text and
-will be dropped in a later release so each playbook shows once.
+Claude reads the shared skills and references under `skills/`. The listed Claude connector
+uses the server configured at `https://ask.lifesight.io/mcp`. Its server-side playbooks
+depend on the deployment configuration and client support. The ChatGPT plugin ZIP includes
+all thirteen skills and twenty references even when server playbook discovery is disabled.
+The build overlays the manifests and references under `openai/skills/` at their matching
+archive paths. It leaves Claude's files, hooks, OAuth negotiation and version alone.
 
 ## House style
 

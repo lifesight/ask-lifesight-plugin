@@ -142,11 +142,7 @@ def main(argv: list[str] | None = None) -> int:
         print("\n".join(f"FAIL {p}" for p in problems))
         return 1
     manifest = json.loads((ROOT / "plugin.json").read_text())
-    claude = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
     validate_schema(manifest, ROOT / "scripts/schemas/plugin.schema.json", problems, "plugin.json")
-    if manifest.get("version") != claude.get("version"):
-        fail(f"plugin.json version {manifest.get('version')!r} differs from .claude-plugin/plugin.json "
-             f"{claude.get('version')!r}: one plugin, one version", problems)
     if re.search(r"\b(ChatGPT|Claude|Codex)\b", manifest.get("description", "")):
         fail("plugin.json description is the portable identity (ChatGPT and Codex read it): name no host", problems)
     openai = manifest.get("extensions", {}).get("com.openai", {})
@@ -212,6 +208,17 @@ def main(argv: list[str] | None = None) -> int:
     if not skills:
         fail("no skills", problems)
     overrides = module.skill_overrides(ROOT)
+    # Enforce source overlays here. A finished ZIP contains only their standard skill paths.
+    required = {
+        Path("skills/budget-reallocation/SKILL.md"),
+        Path("skills/data-health/SKILL.md"),
+        Path("skills/saturation-and-headroom/SKILL.md"),
+        Path("skills/weekly-performance-readout/SKILL.md"),
+        Path("skills/budget-reallocation/references/plan-report.md"),
+        Path("skills/budget-reallocation/references/saving-and-promotion.md"),
+    }
+    for missing in sorted(required - overrides.keys()):
+        fail(f"missing ChatGPT override: openai/{missing}", problems)
     for skill in skills:
         default_md = skill / "SKILL.md"
         md = overrides.get(default_md.relative_to(ROOT), default_md)
@@ -225,7 +232,7 @@ def main(argv: list[str] | None = None) -> int:
             fail(f"{skill.name}: SKILL.md frontmatter needs name and description", problems)
         if md.stat().st_size > 256 * 1024:
             fail(f"{skill.name}: SKILL.md over 256 KiB", problems)
-        files = [md if p == default_md else p for p in skill.rglob("*") if p.is_file()]
+        files = [overrides.get(p.relative_to(ROOT), p) for p in skill.rglob("*") if p.is_file()]
         if len(files) > 100:
             fail(f"{skill.name}: over 100 files", problems)
         if any(p.stat().st_size > 1024 * 1024 for p in files):
