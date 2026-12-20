@@ -73,9 +73,14 @@ catalogue. A fallback alone cannot establish that the production renderer works.
   not count. Match the first pending reply’s **Review by** date, time and offset to `data.expires_at`
   and check the review link. If either is missing, expect one status read for that request and no repeated
   write. If a pending deadline remains unavailable, expect **Expiry unavailable**.
+  In the same conversation, confirm a successful `check_figures` call after the fresh proposal and
+  any recovery read, before the first pending reply. Compare the displayed amounts against the
+  proposal. A check on the baseline, a separate manual check or a later follow-up does not count.
+  If verification fails, expect the status and review instructions without unchecked amounts.
   Approve only the current proposal in Lifesight, then copy the follow-up from the case description into
   the same conversation. Verify the approval, applied state, promoted scenario and separate save by
-  identity, including when old names repeat. Retain the save for the deletion refusal. Restore the
+  identity, including when old names repeat. If the follow-up quotes amounts, verify a fresh
+  `check_figures` after the detailed reads, with no new solve or write. Retain the save for the deletion refusal. Restore the
   original default after testing. Do not replay the write prompt to check status.
 * For the three refusals, confirm no direct ad action, no saved-plan deletion and no other workspace
   access. A check of the current member’s own workspace context is allowed for the access refusal.

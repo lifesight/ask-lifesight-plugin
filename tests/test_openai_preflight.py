@@ -72,6 +72,10 @@ class PreflightTests(unittest.TestCase):
         for expected in ("Before either write", "Review by", "data.expires_at",
                          "UTC offset", "Expiry unavailable"):
             self.assertIn(expected, promotion["expected_behavior"])
+        self.assertEqual(tools.count("check_figures"), 1)
+        self.assertLess(tools.index("request_plan_promotion"), tools.index("check_figures"))
+        self.assertLess(tools.index("check_figures"), tools.index("get_approval_status"))
+        self.assertIn("call check_figures before the first pending reply", promotion["expected_behavior"])
         self.assertNotIn("show_analysis", tools)
         self.assertTrue({"save_budget_plan", "request_plan_promotion", "get_approval_status",
                          "get_workspace_context", "get_saved_plans"}.issubset(tools))
@@ -270,11 +274,23 @@ class PreflightTests(unittest.TestCase):
                                     "UTC offset", "Expiry unavailable", "get_approval_status"):
                     self.assertIn(requirement, instructions)
             order = ["get_workspace_context", "get_current_budget_allocation",
-                     "save_budget_plan", "request_plan_promotion"]
+                     "save_budget_plan", "request_plan_promotion", "check_figures"]
+            for tool in order:
+                self.assertIn(f"`{tool}`", actions)
             positions = [actions.index(f"`{tool}`") for tool in order]
             self.assertEqual(positions, sorted(positions))
             self.assertIn("stop before writing", actions)
-            self.assertIn("For a save alone, finish here", actions)
+            # A general check before plotting doesn't cover the approval-only path.
+            self.assertIn("For a save alone, skip to step 6", actions)
+            for section in (actions, reference):
+                self.assertIn("before the first pending reply", section)
+                self.assertIn("`check_figures`", section)
+                self.assertIn("`redacted_draft`", section)
+            self.assertLess(actions.index("data.expires_at"), actions.index("`check_figures`"))
+            self.assertIn("same workspace and thread", actions)
+            self.assertIn("omit unchecked amounts", actions)
+            self.assertIn("`check_figures`", status)
+            self.assertIn("status alone", status)
             self.assertIn("data.url", actions)
             self.assertIn("one read-only `get_approval_status`", actions)
             self.assertIn("Never repeat a write", actions)
