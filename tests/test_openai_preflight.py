@@ -49,15 +49,142 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(preflight.check_source(self.root), [])
         self.assertEqual(preflight.check_zip(self.archive()), [])
 
+    def test_public_review_covers_conditional_ui_and_separate_approval(self):
+        metadata = json.loads((self.root / "plugin.json").read_text())["extensions"]["com.openai"]
+        cases = metadata["review"]["test_cases"]
+        self.assertEqual((len(cases["positive"]), len(cases["negative"])), (5, 3))
+        weekly, budget, curve, sources, promotion = cases["positive"]
+        for case in (weekly, budget, curve, sources):
+            tools = case["tools_triggered"].split(", ")
+            self.assertEqual(tools[-2:], ["check_figures", "show_analysis"])
+            self.assertIn("only when offered", case["expected_behavior"])
+            self.assertIn("chart or table in chat", case["expected_behavior"])
+        self.assertIn("previous_ref", weekly["expected_behavior"])
+        self.assertIn("only if the solve returns a pending handle", budget["expected_behavior"])
+        self.assertIn("same ChatGPT conversation", promotion["description"])
+        self.assertIn("Read only", promotion["description"])
+        self.assertIn("execution_status=applied", promotion["expected_behavior"])
+        self.assertIn("separate save remains unpromoted", promotion["expected_behavior"])
+        tools = promotion["tools_triggered"].split(", ")
+        self.assertEqual(tools[:3], ["get_workspace_context", "get_current_budget_allocation",
+                                     "save_budget_plan"])
+        self.assertLess(tools.index("save_budget_plan"), tools.index("request_plan_promotion"))
+        for expected in ("Before either write", "Review by", "data.expires_at",
+                         "UTC offset", "Expiry unavailable"):
+            self.assertIn(expected, promotion["expected_behavior"])
+        self.assertEqual(tools.count("check_figures"), 1)
+        self.assertLess(tools.index("request_plan_promotion"), tools.index("check_figures"))
+        self.assertLess(tools.index("check_figures"), tools.index("get_approval_status"))
+        self.assertIn("call check_figures before the first pending reply", promotion["expected_behavior"])
+        self.assertNotIn("show_analysis", tools)
+        self.assertTrue({"save_budget_plan", "request_plan_promotion", "get_approval_status",
+                         "get_workspace_context", "get_saved_plans"}.issubset(tools))
+        for refusal in cases["negative"]:
+            self.assertNotIn("tools_triggered", refusal)
+        self.assertIn("interactive", metadata["publication"]["release_notes"])
+        self.assertNotIn("Demo STG", json.dumps(metadata))
+
+    def test_production_review_uses_revenue_model_and_usd(self):
+        metadata = json.loads((self.root / "plugin.json").read_text())["extensions"]["com.openai"]
+        weekly, budget, curve, health, promotion = metadata["review"]["test_cases"]["positive"]
+        for case in (weekly, budget, curve, promotion):
+            self.assertIn("RevenueModel", case["prompt"])
+            self.assertIn("USD", case["expected_behavior"])
+        self.assertIn("modeled incremental revenue", weekly["expected_behavior"])
+        self.assertIn("total_budget=current", budget["expected_behavior"])
+        self.assertIn("Meta", curve["prompt"])
+        self.assertIn("successful sync", health["expected_behavior"])
+        self.assertIn("nine hundred fifty-five thousand six hundred eighteen US dollars and twelve cents",
+                      promotion["prompt"])
+        self.assertIn("Moderate", promotion["prompt"])
+        self.assertIn("each displayed channel sum", promotion["expected_behavior"])
+        for stale in ("SPendModel", "LinkedIn", "INR", "Leads", "paise"):
+            self.assertNotIn(stale, json.dumps(metadata["review"]["test_cases"]["positive"]))
+
+    def test_oauth_required_in_source_and_zip_in_both_modes(self):
+        path = self.root / "mcp.json"
+        mcp = json.loads(path.read_text())
+        del mcp["mcpServers"]["ask-lifesight"]["extensions"]
+        path.write_text(json.dumps(mcp))
+        archive = self.archive()
+        for submission in (False, True):
+            for errors in (preflight.check_source(self.root, submission=submission),
+                           preflight.check_zip(archive, submission=submission)):
+                self.assertTrue(any("extensions.com.openai.auth" in error for error in errors))
+
+    def test_cimd_requires_exact_public_endpoints_and_no_secrets(self):
+        source = (self.root / "mcp.json").read_text()
+        for field in ("type", "authorizationUrl", "tokenUrl", "client"):
+            with self.subTest(missing=field):
+                mcp = json.loads(source)
+                auth = mcp["mcpServers"]["ask-lifesight"]["extensions"]["com.openai"]["auth"]
+                del auth[field]
+                self.assertTrue(preflight.check_mcp(mcp))
+        for change in (
+            {"type": "none"}, {"client": {"mode": "provided"}},
+            {"authorizationUrl": "http://ask.lifesight.io/oauth/authorize"},
+            {"tokenUrl": "https://ask.lifesight.io.example.org/oauth/token"},
+            {"registrationUrl": "https://ask.lifesight.io/oauth/register?token=secret-fixture"},
+            {"client": {"mode": "cimd", "clientSecret": "secret-fixture"}},
+            {"client": {"mode": "cimd", "clientId": "mcp_opaque"}},
+            {"client": {"mode": "dcr"}},
+            {"registrationUrl": "https://ask.lifesight.io/oauth/register"},
+            {"clientSecret": "secret-fixture"},
+        ):
+            with self.subTest(change=change):
+                mcp = json.loads(source)
+                mcp["mcpServers"]["ask-lifesight"]["extensions"]["com.openai"]["auth"].update(change)
+                errors = preflight.check_mcp(mcp)
+                self.assertTrue(errors)
+                self.assertNotIn("secret-fixture", str(errors))
+
+    def test_dcr_fallback_is_rejected_in_source_and_zip_even_with_valid_registration_url(self):
+        path = self.root / "mcp.json"
+        mcp = json.loads(path.read_text())
+        auth = mcp["mcpServers"]["ask-lifesight"]["extensions"]["com.openai"]["auth"]
+        auth.update(client={"mode": "dcr"}, registrationUrl="https://ask.lifesight.io/oauth/register")
+        path.write_text(json.dumps(mcp))
+        archive = self.archive()
+        for submission in (False, True):
+            for errors in (preflight.check_source(self.root, submission=submission),
+                           preflight.check_zip(archive, submission=submission)):
+                self.assertTrue(any("client.mode=cimd" in error for error in errors))
+
+    def test_openai_extension_does_not_allow_other_server_fields(self):
+        for change in (
+            {"extensions": None}, {"extensions": {"com.openai": []}},
+            {"headers": {"Authorization": "secret-fixture"}}, {"env": {}},
+            {"command": "local"}, {"unknown": "secret-fixture"},
+            {"url": "https://staging.example.org/mcp"}, {"type": "sse"},
+        ):
+            with self.subTest(change=change):
+                mcp = json.loads((self.root / "mcp.json").read_text())
+                mcp["mcpServers"]["ask-lifesight"].update(change)
+                errors = preflight.check_mcp(mcp)
+                self.assertTrue(errors)
+                self.assertNotIn("secret-fixture", str(errors))
+
+    def test_submission_checks_pass_with_video_metadata_in_test_fixture(self):
+        self.update_manifest(lambda m: m["extensions"]["com.openai"]["review"].update(
+            demo_recording_url="https://example.org/test-fixture"))
+        self.assertEqual(preflight.check_source(self.root, submission=True), [])
+        self.assertEqual(preflight.check_zip(self.archive(), submission=True), [])
+
     def test_build_uses_chatgpt_overrides_at_standard_skill_paths(self):
         for directory in (".claude-plugin", "docs", "openai", "scripts"):
             shutil.copytree(ROOT / directory, self.root / directory)
         overrides = preflight.skill_overrides(self.root)
-        self.assertEqual({path.parent.name for path in overrides}, {
-            "budget-reallocation", "saturation-and-headroom", "weekly-performance-readout",
+        self.assertEqual({path.parent.name for path in overrides if path.name == "SKILL.md"}, {
+            "budget-reallocation", "data-health", "saturation-and-headroom", "weekly-performance-readout",
+        })
+        self.assertEqual({path.as_posix() for path in overrides if path.name != "SKILL.md"}, {
+            "skills/budget-reallocation/references/plan-report.md",
+            "skills/budget-reallocation/references/saving-and-promotion.md",
         })
         shared = {path.relative_to(self.root): path.read_bytes()
-                  for path in (self.root / "skills").glob("*/SKILL.md")}
+                  for path in (self.root / "skills").rglob("*.md")}
+        self.assertEqual(len(shared), 33)
+        self.update_manifest(lambda manifest: manifest.update(version="1.2.3"))
 
         result = subprocess.run(
             [sys.executable, "-I", str(self.root / "scripts/build_openai_zip.py"), "--draft"],
@@ -66,17 +193,216 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
         with zipfile.ZipFile(self.root / "dist/ask-lifesight-chatgpt.zip") as archive:
-            self.assertEqual({path for path in archive.namelist() if path.startswith("skills/")},
-                             {path.as_posix() for path in shared})
+            self.assertEqual(archive.read("plugin.json"), (self.root / "plugin.json").read_bytes())
+            interface = json.loads(archive.read("plugin.json"))["extensions"]["com.openai"]["interface"]
+            for field, asset in (("logo", "assets/logo.png"), ("composerIcon", "assets/logo.svg")):
+                self.assertEqual(interface[field], f"./{asset}")
+                self.assertEqual(archive.read(asset), (self.root / asset).read_bytes())
+            self.assertNotIn("assets/icon.svg", archive.namelist())
+            self.assertEqual(archive.read("mcp.json"), (self.root / "mcp.json").read_bytes())
+            server = json.loads(archive.read("mcp.json"))["mcpServers"]["ask-lifesight"]
+            auth = server["extensions"]["com.openai"]["auth"]
+            self.assertEqual(auth["type"], "oauth")
+            self.assertEqual(auth["client"], {"mode": "cimd"})
+            self.assertNotIn("registrationUrl", auth)
+            packaged = {path.relative_to(self.root).as_posix()
+                        for path in (self.root / "skills").rglob("*") if path.is_file()}
+            self.assertEqual({path for path in archive.namelist() if path.startswith("skills/")}, packaged)
             self.assertFalse(any(path.startswith("openai/") for path in archive.namelist()))
+            skills = [name for name in packaged if name.endswith("/SKILL.md")]
+            self.assertEqual(len(skills), 13)
+            for name in skills:
+                content = archive.read(name).decode()
+                self.assertEqual(content.count("`show_analysis`"), 1, name)
+                self.assertNotIn("{{embedded_view}}", content)
+                self.assertIn("`data.visual`", content)
+                self.assertIn("native fallback", content)
+                self.assertNotIn("show_analysis", (self.root / name).read_text())
+            self.assertIn("previous_ref equal to the earlier result_ref", archive.read(
+                "skills/weekly-performance-readout/SKILL.md").decode())
+            weekly = archive.read("skills/weekly-performance-readout/SKILL.md").decode()
+            self.assertIn("always call `check_figures`", weekly)
+            self.assertIn("even for verbatim figures", weekly)
+            self.assertIn("`redacted_draft`", weekly)
+            self.assertNotIn("figures you did not read verbatim", weekly)
+            self.assertLess(weekly.index("`get_data_source_health`"), weekly.index("`check_figures`"))
+            budget = archive.read("skills/budget-reallocation/SKILL.md").decode()
+            self.assertIn('pass `total_budget` as `"current"`', budget)
+            self.assertIn("total_budget=current", (self.root / "plugin.json").read_text())
+            lift = archive.read("skills/experiment-readout/SKILL.md").decode()
+            self.assertLess(lift.index("`show_analysis`"), lift.index("## Output"))
+            self.assertIn("display the chart by default even without a chart request", lift)
+            self.assertIn("after `check_figures`, never the experiment list", lift)
+            self.assertIn("Skip the view for text-only requests", lift)
+            comparison = archive.read("skills/scenario-planning/SKILL.md").decode()
+            self.assertIn("CPA, allocations and deltas with exactly two decimal places", comparison)
+            self.assertIn("Keep modeled Leads as counts and ROAS as a multiplier", comparison)
+            self.assertIn("Display modeled Leads with exactly two decimal places and no currency symbol", comparison)
+            self.assertIn("never recompute it from rounded Leads", comparison)
+            self.assertIn("Never scale the monthly amount into a quarter", budget)
+            self.assertIn("Preserve the returned channel deltas and totals", budget)
+            curve = archive.read("skills/saturation-and-headroom/SKILL.md").decode()
+            self.assertIn("Current spend is the denominator", curve)
+            self.assertIn("The modeled optimum is about X% below current spend", curve)
+            self.assertIn("Never say “current spend is X% above the optimum”", curve)
             for path, content in shared.items():
                 packed = archive.read(path.as_posix())
                 self.assertEqual((self.root / path).read_bytes(), content)
-                if path in overrides:
-                    self.assertEqual(packed, overrides[path].read_bytes())
-                    self.assertNotEqual(packed, content)
-                else:
-                    self.assertEqual(packed, content)
+                if path.name != "SKILL.md":
+                    self.assertEqual(packed, overrides[path].read_bytes() if path in overrides else content)
+                    continue
+                # A replaced body must retain the exported rules without modifying Claude's copy.
+                text = packed.decode()
+                drawing = content.decode().split("## How to draw\n", 1)[1].split("## Rules that hold", 1)[0]
+                self.assertEqual(text.count("## How to draw\n"), 1, path)
+                self.assertIn(drawing, text)
+                self.assertEqual(text.count("### Render the answer in ChatGPT"), 1, path)
+                self.assertIn("render an inline chart by default", text)
+                self.assertIn("If plotting is unavailable", text)
+                self.assertIn("Never send data to an external chart service", text)
+                self.assertIn("check_figures", text)
+                self.assertNotIn(b"### Render the answer in ChatGPT", content)
+            self.assertIn("grouped bar chart", weekly)
+            self.assertIn("diverging horizontal bar chart", budget)
+            self.assertIn("skip the chart", budget)
+            self.assertIn("last successful sync unavailable", weekly)
+            self.assertIn("connection status only", weekly)
+            self.assertIn("legend outside", weekly)
+            self.assertIn("symmetric limits", budget)
+            for chart in (weekly, budget):
+                self.assertIn("No bar-end labels", chart)
+                self.assertIn("constrained layout", chart)
+            status = budget.split("## Existing proposal or default status")[1].split("## When to use")[0]
+            for tool in ("get_approval_status", "get_workspace_context"):
+                self.assertIn(tool, status)
+            self.assertIn("Only `applied`", status)
+            self.assertIn("Never select by plan name alone", status)
+            for reply in (status, budget.split("## Output")[1]):
+                self.assertIn("Never print approval IDs, plan IDs", reply)
+            reference = archive.read("skills/budget-reallocation/references/saving-and-promotion.md").decode()
+            self.assertIn("IDs only in tool arguments", reference)
+            self.assertIn("Review in Lifesight", reference)
+            self.assertIn("Do not repeat a write", reference)
+            # Test the composed upload, including its override reference, not just the source.
+            self.assertNotIn("get_current_budget_allocation", status)
+            actions = budget.partition("## New named save or default proposal")[2].partition("## How")[0]
+            for instructions in (actions, reference):
+                for requirement in ("context only", "Review by", "data.expires_at",
+                                    "UTC offset", "Expiry unavailable", "get_approval_status"):
+                    self.assertIn(requirement, instructions)
+            order = ["get_workspace_context", "get_current_budget_allocation",
+                     "save_budget_plan", "request_plan_promotion", "check_figures"]
+            for tool in order:
+                self.assertIn(f"`{tool}`", actions)
+            positions = [actions.index(f"`{tool}`") for tool in order]
+            self.assertEqual(positions, sorted(positions))
+            self.assertIn("stop before writing", actions)
+            # A general check before plotting doesn't cover the approval-only path.
+            self.assertIn("For a save alone, skip to step 6", actions)
+            for section in (actions, reference):
+                self.assertIn("before the first pending reply", section)
+                self.assertIn("`check_figures`", section)
+                self.assertIn("`redacted_draft`", section)
+            self.assertLess(actions.index("data.expires_at"), actions.index("`check_figures`"))
+            self.assertIn("same workspace and thread", actions)
+            self.assertIn("omit unchecked amounts", actions)
+            self.assertIn("`check_figures`", status)
+            self.assertIn("status alone", status)
+            self.assertIn("Display modeled Leads with exactly two decimal places and no currency symbol", budget)
+            self.assertIn("promoted scenario and separate save to exactly two decimal places", status)
+            self.assertLess(status.index("format modeled Leads"), status.index("`check_figures`"))
+            self.assertIn("exactly two decimal places and no currency symbol before `check_figures`", reference)
+            self.assertIn("data.url", actions)
+            self.assertIn("one read-only `get_approval_status`", actions)
+            self.assertIn("Never repeat a write", actions)
+            self.assertIn("no longer pending", actions)
+            self.assertIn("render the actual response curve inline", curve)
+            health = archive.read("skills/data-health/SKILL.md").decode()
+            self.assertIn("Skip charts for that request", health)
+            self.assertIn("one row per record", health)
+            inventory = health.split("## Workspace-wide freshness")[1].split("## When to use")[0]
+            self.assertLess(inventory.index("embedded display tool available, call it once"), inventory.index("copy `data.source_table`"))
+            self.assertIn("Do not repeat the interactive table", inventory)
+            self.assertIn("historical model scenario", budget.lower())
+            self.assertIn("Keep each solve’s allocation separate", budget)
+
+    def test_override_cannot_hide_missing_shared_drawing_rules(self):
+        for directory in ("docs", "openai", "scripts"):
+            shutil.copytree(ROOT / directory, self.root / directory)
+        path = self.root / "skills/weekly-performance-readout/SKILL.md"
+        path.write_text(path.read_text().replace("## How to draw", "## Missing"))
+        result = subprocess.run(
+            [sys.executable, "-I", str(self.root / "scripts/build_openai_zip.py"), "--draft"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("weekly-performance-readout: missing or duplicate", result.stderr)
+        self.assertFalse((self.root / "dist/ask-lifesight-chatgpt.zip").exists())
+
+    def test_builder_cannot_silently_fall_back_to_native_instructions(self):
+        for directory in ("docs", "openai", "scripts"):
+            shutil.copytree(ROOT / directory, self.root / directory)
+        for missing in ("data-health/SKILL.md", "budget-reallocation/references/plan-report.md"):
+            path = self.root / "openai/skills" / missing
+            original = path.read_bytes()
+            path.unlink()
+            if not any(path.parent.iterdir()):
+                path.parent.rmdir()
+            result = subprocess.run(
+                [sys.executable, "-I", str(self.root / "scripts/build_openai_zip.py"), "--draft"],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(f"missing ChatGPT override: openai/skills/{missing}", result.stdout)
+            self.assertFalse((self.root / "dist/ask-lifesight-chatgpt.zip").exists())
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(original)
+
+    def test_claude_keeps_native_transport_and_workflows(self):
+        import yaml
+
+        self.assertEqual(json.loads((ROOT / ".mcp.json").read_text()), {
+            "mcpServers": {"ask-lifesight": {"type": "http", "url": "https://ask.lifesight.io/mcp"}},
+        })
+        manifest = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
+        self.assertEqual(manifest["name"], "ask-lifesight")
+        self.assertNotIn("extensions", manifest)
+        self.assertNotIn("skills", manifest)  # default Claude discovery under skills/
+        self.assertEqual(len(preflight.REQUIRED_WORKFLOWS), 13)
+        for name in preflight.REQUIRED_WORKFLOWS:
+            text = (ROOT / "skills" / name / "SKILL.md").read_text()
+            self.assertEqual(yaml.safe_load(text.split("---", 2)[1])["name"], name)
+            self.assertNotIn("ChatGPT", text)
+        for relative in preflight.skill_overrides(ROOT):
+            self.assertNotEqual((ROOT / relative).read_bytes(), (ROOT / "openai" / relative).read_bytes())
+        report = ROOT / "skills/budget-reallocation/references/plan-report.md"
+        self.assertNotIn("two decimal places for INR", report.read_text())
+
+    def test_archive_rejects_claude_transport_and_sidecars(self):
+        for path in (".mcp.json", ".CLAUDE-PLUGIN/plugin.json", "guidance/house-style.md", "hooks/hooks.json"):
+            archive = self.archive(lambda z: z.writestr(path, "{}"))
+            self.assertTrue(any("unsupported/private" in e for e in preflight.check_zip(archive)), path)
+
+    def test_missing_skill_or_method_blocks_source_and_zip(self):
+        for name in ("creative-performance/SKILL.md", "budget-reallocation/references/plan-report.md"):
+            path = self.root / "skills" / name
+            original = path.read_bytes()
+            path.unlink()
+            self.assertTrue(preflight.check_source(self.root))
+            self.assertTrue(preflight.check_zip(self.archive()))
+            path.write_bytes(original)
+
+    def test_reference_overrides_cannot_add_files_or_follow_links(self):
+        refs = self.root / "openai/skills/budget-reallocation/references"
+        refs.mkdir(parents=True)
+        extra = refs / "extra.md"
+        extra.write_text("unlisted")
+        with self.assertRaises(ValueError):
+            preflight.skill_overrides(self.root)
+        extra.unlink()
+        (refs / "plan-report.md").symlink_to(self.root / "plugin.json")
+        with self.assertRaises(ValueError):
+            preflight.skill_overrides(self.root)
 
     def test_invalid_chatgpt_manifest_is_rejected_even_with_valid_shared_skill(self):
         override = self.root / "openai/skills/budget-reallocation/SKILL.md"

@@ -1,8 +1,7 @@
 # The ChatGPT plugin listing (WP-CG3.1)
 
-**Preflight update, 2026-10-05:** prepared version 0.2.1; countries US, GB, AU, NZ; seven malformed skill
-front matters corrected; draft ZIP inspected. Review materials, production readiness and portal scans remain
-separate. See `docs/CHATGPT_SUBMISSION.md` for the current workflow.
+The 0.3.0 draft includes OAuth Client ID Metadata Document (CIMD) authentication for the production MCP server.
+See [the submission runbook](CHATGPT_SUBMISSION.md) for review materials and portal checks.
 
 What the package for the ChatGPT Plugins dashboard is, where each listing field comes from, the search
 terms the directory should match, and what the owner supplies at submission (WP-CG3.4). The plan is
@@ -11,21 +10,26 @@ terms the directory should match, and what the owner supplies at submission (WP-
 ## The package
 
 ```
-uv run --no-project --with jsonschema --with pyyaml python -I scripts/build_openai_zip.py --draft
+uv run --no-project --with jsonschema --with pyyaml --with pillow python -I scripts/build_openai_zip.py --draft
 ```
 
 runs the local source and final ZIP checks (`scripts/check_openai_package.py`, which needs
-`jsonschema` and `PyYAML`, and fails when a required dependency is missing; `-I` keeps a broken user site out of the way) and
+`jsonschema`, `PyYAML` and `Pillow`, and fails when a required dependency is missing; `-I` keeps a broken user site out of the way) and
 writes `dist/ask-lifesight-chatgpt.zip`:
 
 | Path | What it is | Source |
 |---|---|---|
 | `plugin.json` | the manifest, the open `agent-plugins.org` 1.0.0 schema with OpenAI's `extensions.com.openai.interface` block | this repo |
 | `mcp.json` | the MCP mapping: `ask-lifesight` over streamable HTTP at `https://ask.lifesight.io/mcp` (D-10 as amended 2026-09-23) | this repo |
-| `skills/` | twelve workflow skills with valid YAML | shared `skills/` with the specific ChatGPT manifests from `openai/skills/` |
-| `assets/logo.png` | the square Lifesight mark used for the listing and composer, 718 × 718 pixels | Lifesight-supplied logo |
+| `skills/` | thirteen workflow skills (with their references) with valid YAML | shared `skills/` with the specific ChatGPT manifests from `openai/skills/` |
+| `assets/logo.png` | Listing logo, 718 × 718 pixels | Lifesight multicolour PNG |
+| `assets/logo.svg` | Composer icon, 1024 × 1024 viewBox | Lifesight multicolour vector |
 
-The ChatGPT builder uses `openai/skills/<name>/SKILL.md` in place of the matching shared skill manifest. It validates those files and writes them under the usual `skills/<name>/SKILL.md` paths in the ZIP. The shared `skills/` directory remains the source for Claude.
+The Claude manifest uses its own `assets/icon.svg`. The ChatGPT ZIP excludes that file.
+
+The ChatGPT builder uses `openai/skills/<name>/SKILL.md` in place of the matching shared skill manifest. It validates those files and writes them under the usual `skills/<name>/SKILL.md` paths in the ZIP. The builder keeps the exported `## How to draw` section once in each of the thirteen workflows and adds `openai/visuals.md` only inside the packaged manifests. The shared `skills/` directory remains the source for Claude.
+
+Check the original prompts in fresh chats. Expect weekly spend bars, a budget change chart and a response curve with a table for each. Verify the full source table, the separate approval link and the three refusal paths. For eligible connections, the MCP server supplies the read-only `show_analysis` tool and its embedded resource. The ZIP contains the instructions. If a verified view is unavailable, keep the grounded chart or table in the conversation. Verify an actual embedded render separately from fallback behavior.
 
 Left out on purpose: `.claude-plugin/`, `.mcp.json`, `server.json`, `hooks/`, `guidance/`, `docs/`, `README.md`
 (Claude Code, the MCP Registry and this repo's own readers). A ZIP carrying app references (`apps` or an
@@ -48,8 +52,9 @@ Read from `developers.openai.com/plugins/deploy/submission` and `/plugins/build/
 | `capabilities` | 20, each 120 | six grouped capabilities from the assistant-only profile | |
 | `defaultPrompt` | 3, each 128 | three starters for covered weekly periods, budget planning and channel headroom | |
 | `websiteURL`, `supportURL`, `privacyPolicyURL`, `termsOfServiceURL` | HTTPS, 1024 | `https://lifesight.io/mcp/`, `https://lifesight.io/contact-us/`, `https://lifesight.io/privacy-policy/`, `https://lifesight.io/terms-of-service/` | |
-| `logo`, `composerIcon` | square, 48 px or more | `./assets/logo.png` | |
-| `brandColor` | | `#1b3a5c`, the mark's own | |
+| `logo` | square, 48 px or more | `./assets/logo.png` | |
+| `composerIcon` | square, 48 px or more | `./assets/logo.svg` | |
+| `brandColor` | | `#1b3a5c` | |
 
 The plan asked for a subtitle carrying the search terms; the field is 30 characters, so the terms live in the
 description and in `keywords`.
@@ -62,7 +67,7 @@ subscription, trial, tier, fee, discount or promotional-offer language ("promoti
 making a plan the workspace default and appears once, in the sentence OpenAI requires); nothing that steers the
 model toward this plugin or against another (best, recommended, official, rather than, instead of); no digit at
 all in the listing copy (model-visible prose is not provenance); no tab or control character; every `keywords`
-entry present in the description; one version across `plugin.json` and `.claude-plugin/plugin.json`.
+entry present in the description; a valid semantic version in `plugin.json`.
 
 ## The search terms (for CG3.6's post-listing search check)
 
@@ -92,21 +97,22 @@ the harness's selection eval), the commerce declaration and the release notes; t
 - The domain-verification token into the gateway's `OPENAI_APPS_CHALLENGE_TOKEN` (CG2.2).
 - The repo names `Apache-2.0` in three manifests and carries no LICENSE file (pre-existing on the Claude side);
   a licence is a public contract, so adding the file is the owner's.
-- A re-upload after any change to metadata or skills needs a new version in both plugin manifests.
+- A re-upload after any change to metadata or skills needs a new ChatGPT version in `plugin.json`. Version the Claude package independently.
 
 ## Findings recorded here
 
 - ~~The Claude side (`.mcp.json`, `server.json`) still names `https://mcp.lifesight.io/mcp`~~ **CLOSED,
   verified 2026-10-06:** `.mcp.json`, `mcp.json`, `server.json`'s `remotes` and the README's install
   section all name `https://ask.lifesight.io/mcp`. The old 1.0 host appears nowhere in this repository
-  except in this note. `server.json` DOES still say version 0.1.0 while the plugin manifests say 0.2.1
+  except in this note. `server.json` DOES still say version 0.1.0 while the plugin manifests say 0.3.0
   (the registry entry was published at 0.1.0) — that half of the finding stands, and it is the Claude
-  listing build's change, not this one; the checker compares the two plugin manifests only.
+  listing build's change, not this one; the ChatGPT checker validates its own manifest independently.
 - Three skills quote member utterances and argument formats with figures ("Meta says 4x", "what if I cut 10%",
   "+20%"). They are inputs, not platform figures, and they ship to Claude Code already; whether to reword them
   figure-free is a Claude-visible decision for that build.
 - Scheduled tasks: the old builder appended an unverified ChatGPT scheduling promise. Version 0.2.1 removes
   it. Scheduling is not advertised until actual execution is verified.
-- `claude plugin validate .` validates only `.claude-plugin/marketplace.json`; the plugin manifest and the skills
-  are checked by `claude plugin validate --strict .claude-plugin/plugin.json` and `claude plugin validate
-  --strict skills`. These Claude-specific validators were not rerun for the public preflight; the original package is preserved.
+- Check the Claude distribution separately with `claude plugin validate --strict .`. Check the shared
+  skills against MIA with `python scripts/export_plugin_skills.py --check <plugin-checkout>` in MIA.
+  The ZIP builder substitutes four OpenAI skill manifests and two budget references only in the archive.
+  Uploading that ZIP does not release the Claude package or change the listed connector.

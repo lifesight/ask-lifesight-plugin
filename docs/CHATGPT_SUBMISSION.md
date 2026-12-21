@@ -1,11 +1,11 @@
-# ChatGPT submission runbook — updated 5 October 2026
+# ChatGPT submission runbook — updated 20 December 2026
 
-The public package is prepared as version `0.2.1`. Draft setup, review submission and publication are
+The public package is prepared as version `0.3.0`. Draft setup, review submission and publication are
 separate milestones. Local checks cannot prove portal scan outcomes, reviewer access or production health.
 
 ## What is prepared
 
-The package contains a production MCP endpoint, twelve workflow skills, branding, listing metadata,
+The package contains a production MCP endpoint, thirteen workflow skills, branding, listing metadata,
 five positive and three negative case definitions, commerce disclosure and release notes. It preserves
 read, write and decide. The owner selected United States, UK, Australia and New Zealand: `US`, `GB`, `AU`, `NZ`.
 
@@ -17,10 +17,17 @@ original source; the public ZIP excludes them.
 ## Build a draft ZIP
 
 Draft mode checks package structure and present metadata while allowing unfinished review materials.
+Both modes validate the source and the extracted ZIP against the same Lifesight OAuth configuration.
+The `ask-lifesight` server declares `extensions.com.openai.auth` with `type=oauth` and
+`client.mode=cimd`. Confirm that [production discovery](https://ask.lifesight.io/.well-known/oauth-authorization-server/oauth)
+advertises `client_id_metadata_document_supported=true` and that the authorization and token URLs match.
+The [OpenAI client](https://developers.openai.com/plugins/build/auth) supplies its own metadata URL.
+Omit `registrationUrl`, client IDs and secrets from this ZIP. Leave DCR enabled on the shared
+server for existing clients. Claude Code uses the separate `.mcp.json` configuration.
 
 ```bash
-uv run --no-project --with jsonschema --with pyyaml python -I scripts/check_openai_package.py
-uv run --no-project --with jsonschema --with pyyaml python -I scripts/build_openai_zip.py --draft
+uv run --no-project --with jsonschema --with pyyaml --with pillow python -I scripts/check_openai_package.py
+uv run --no-project --with jsonschema --with pyyaml --with pillow python -I scripts/build_openai_zip.py --draft
 ```
 
 The builder checks the actual ZIP, including its manifests, skill YAML, paths and assets. It includes only
@@ -35,12 +42,48 @@ Use the intended verified publisher and project when creating the draft and conn
    cannot prove either. Follow the current portal's project eligibility checks.
 2. Upload the valid ZIP with its MCP server included; resolve upload validation errors before proceeding.
 3. Open MCPs, Connect. Confirm `https://ask.lifesight.io/mcp` and OAuth. Obtain the portal's exact challenge
-   URL and token. The owner selected `https://ask.lifesight.io`; a token has not been issued yet.
-4. Deploy the prepared gateway configuration with that token, check public HTTP 200 and exact `text/plain`
-   body, then verify in the portal. G01's deployment worktree is `ls4x/k8s-wt-g01-domain`. Keep the token
-   out of chat and audit reports.
-5. Connect and authenticate, wait for the tool scan, inspect all discovered tools and any findings. After
+   URL and token for `https://ask.lifesight.io` if verification is required.
+4. Start from current production gateway configuration. Preserve the deployed image and existing OAuth
+   settings. Check that the challenge URL is unused before setting `OPENAI_APPS_CHALLENGE_TOKEN`.
+   Verify HTTP 200 and the exact token as `text/plain` before confirming in the portal.
+   Keep the token out of chat and audit reports.
+5. Confirm the portal saved CIMD. An existing draft may retain its previous OAuth client. Reconnect
+   with fresh consent and check `get_workspace_context` for `data.mcp.host=chatgpt`. Stop if it says
+   `other`. Check the selected OAuth client before changing workspace settings.
+6. On an isolated test workspace, confirm a read works in Claude with ChatGPT disabled. Confirm that
+   the same read in ChatGPT requires opt-in. Add ChatGPT while preserving existing clients, verify
+   both can read, then revoke only the test ChatGPT connection and verify Claude can still refresh
+   and read. Restore the workspace settings. Never widen the generic client policy to pass this check.
+7. Wait for the tool scan, inspect all discovered tools and any findings. After
    server fixes use Reconnect or Rescan as appropriate. Do not scan staging and call it production proof.
+
+## Production acceptance checks for the embedded experience
+
+Use the public production MCP entry and a sample workspace whose ChatGPT OAuth grant defaults to that
+workspace. Confirm the production scan and connected client both discover `show_analysis`. Check the
+resource domain, CSP and displayed results. The tool is conditional and absent from the shared Claude
+catalogue. A fallback alone cannot establish that the production renderer works.
+
+* Use fresh conversations for the eight original prompts. In the first four cases, verify figures before
+  displaying the chart or table. Check consecutive weekly windows, signed changes with a fixed total,
+  full-period curve markers, and every page of the source inventory. Only poll a pending solve.
+* For case five start with a different default. Confirm the named save and the pending proposal separately.
+  Check the conversation trace for `get_workspace_context` then `get_current_budget_allocation` on the
+  same model before the first write, even with the explicit quarterly amount. A later manual read does
+  not count. Match the first pending reply’s **Review by** date, time and offset to `data.expires_at`
+  and check the review link. If either is missing, expect one status read for that request and no repeated
+  write. If a pending deadline remains unavailable, expect **Expiry unavailable**.
+  In the same conversation, confirm a successful `check_figures` call after the fresh proposal and
+  any recovery read, before the first pending reply. Compare the displayed amounts against the
+  proposal. A check on the baseline, a separate manual check or a later follow-up does not count.
+  If verification fails, expect the status and review instructions without unchecked amounts.
+  Approve only the current proposal in Lifesight, then copy the follow-up from the case description into
+  the same conversation. Verify the approval, applied state, promoted scenario and separate save by
+  identity, including when old names repeat. If the follow-up quotes amounts, verify a fresh
+  `check_figures` after the detailed reads, with no new solve or write. Retain the save for the deletion refusal. Restore the
+  original default after testing. Do not replay the write prompt to check status.
+* For the three refusals, confirm no direct ad action, no saved-plan deletion and no other workspace
+  access. A check of the current member’s own workspace context is allowed for the access refusal.
 
 ## Required closeout before review
 
@@ -69,15 +112,15 @@ Review the saved draft and exercised production experience before submitting for
 Final-metadata mode demands the actual demo URL and complete review definitions. Online checks remain separate.
 
 ```bash
-uv run --no-project --with jsonschema --with pyyaml python -I scripts/check_openai_package.py --submission
-uv run --no-project --with jsonschema --with pyyaml python -I scripts/build_openai_zip.py --submission
-uv run --no-project --with pyyaml python -I tests/test_openai_preflight.py
+uv run --no-project --with jsonschema --with pyyaml --with pillow python -I scripts/check_openai_package.py --submission
+uv run --no-project --with jsonschema --with pyyaml --with pillow python -I scripts/build_openai_zip.py --submission
+uv run --no-project --with jsonschema --with pyyaml --with pillow python -I tests/test_openai_preflight.py
 ```
 
 Country declarations are optional in the ZIP. Omitting them preserves portal targeting; an explicit empty
 list removes restrictions. This package explicitly uses the owner's four selected codes. Final imported
 targeting still needs confirmation in the portal. Optional dark assets and screenshots are not required;
-screenshots are appropriate only if the tool scan reports a UI output template. This package has none.
+the ZIP omits screenshots. Verify the production tool scan reports the expected UI resource before adding any.
 
 ## Review and publication
 

@@ -4,7 +4,7 @@ the agent-plugins.org schemas (vendored in scripts/schemas/), the listing fields
 URLs, the asset rules (square, 48 px or more), the control-character rule, the skill sizes, the version the two
 plugin manifests share, and the copy rules the guidelines state (no "MCP" or "Plugin" in the name, no pricing
 language, nothing steering the model, no figure in model-visible prose). Exit 1 on any failure; the ZIP is
-built only after it. Needs `jsonschema` and `PyYAML`: `uv run --no-project --with jsonschema --with pyyaml python -I scripts/check_openai_package.py`.
+built only after it. Needs jsonschema, PyYAML and Pillow: `uv run --no-project --with jsonschema --with pyyaml --with pillow python -I scripts/check_openai_package.py`.
 With `--submission` it also demands what the dashboard requires at MCP review and the listing cannot carry until the
 owner has them: `review.demo_recording_url` (CG3.4). Country declarations in the ZIP are optional; verify targeting in the portal."""
 from __future__ import annotations
@@ -20,7 +20,6 @@ ROOT = Path(__file__).resolve().parents[1]
 LIMITS = {"displayName": 30, "shortDescription": 30, "longDescription": 4000, "developerName": 80}
 URL_FIELDS = ("websiteURL", "supportURL", "privacyPolicyURL", "termsOfServiceURL")
 COPY_FIELDS = ("displayName", "shortDescription", "longDescription")
-SERVER_URL = "https://ask.lifesight.io/mcp"
 # "promotion" is the product's own word for making a plan the workspace default (no money moves); the guideline's
 # "promotions" are marketing offers, caught here by their offer words (promo, promotional offer, special offer)
 PRICING = re.compile(
@@ -95,7 +94,9 @@ def check_review(openai: dict, problems: list[str], *, submission: bool) -> None
         if submission:
             fail("review: the submission needs extensions.com.openai.review (test cases, demo recording)", problems)
         return
-    names = tool_names()
+    # The shared catalogue stays identical for Claude. ChatGPT can additionally discover
+    # this read-only tool for an eligible OAuth grant and a verified renderer bundle.
+    names = tool_names() | {"show_analysis"}
     cases = review.get("test_cases", {})
     for kind, count in REVIEW_COUNTS.items():
         items = cases.get(kind, [])
@@ -143,13 +144,7 @@ def main(argv: list[str] | None = None) -> int:
         print("\n".join(f"FAIL {p}" for p in problems))
         return 1
     manifest = json.loads((ROOT / "plugin.json").read_text())
-    mcp = json.loads((ROOT / "mcp.json").read_text())
-    claude = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
     validate_schema(manifest, ROOT / "scripts/schemas/plugin.schema.json", problems, "plugin.json")
-    validate_schema(mcp, ROOT / "scripts/schemas/mcp.schema.json", problems, "mcp.json")
-    if manifest.get("version") != claude.get("version"):
-        fail(f"plugin.json version {manifest.get('version')!r} differs from .claude-plugin/plugin.json "
-             f"{claude.get('version')!r}: one plugin, one version", problems)
     if re.search(r"\b(ChatGPT|Claude|Codex)\b", manifest.get("description", "")):
         fail("plugin.json description is the portable identity (ChatGPT and Codex read it): name no host", problems)
     openai = manifest.get("extensions", {}).get("com.openai", {})
@@ -211,13 +206,21 @@ def main(argv: list[str] | None = None) -> int:
     if FIGURE.search(notes) or CONTROL.search(notes):
         fail("publication.release_notes carries a figure or a control character", problems)
     check_review(openai, problems, submission=submission)
-    server = mcp["mcpServers"].get("ask-lifesight", {})
-    if server.get("url") != SERVER_URL or server.get("type") != "streamable-http":
-        fail(f"mcp.json must name the listed server {SERVER_URL} over streamable-http: {server}", problems)
     skills = sorted(p for p in (ROOT / "skills").iterdir() if p.is_dir())
     if not skills:
         fail("no skills", problems)
     overrides = module.skill_overrides(ROOT)
+    # Enforce source overlays here. A finished ZIP contains only their standard skill paths.
+    required = {
+        Path("skills/budget-reallocation/SKILL.md"),
+        Path("skills/data-health/SKILL.md"),
+        Path("skills/saturation-and-headroom/SKILL.md"),
+        Path("skills/weekly-performance-readout/SKILL.md"),
+        Path("skills/budget-reallocation/references/plan-report.md"),
+        Path("skills/budget-reallocation/references/saving-and-promotion.md"),
+    }
+    for missing in sorted(required - overrides.keys()):
+        fail(f"missing ChatGPT override: openai/{missing}", problems)
     for skill in skills:
         default_md = skill / "SKILL.md"
         md = overrides.get(default_md.relative_to(ROOT), default_md)
@@ -231,7 +234,7 @@ def main(argv: list[str] | None = None) -> int:
             fail(f"{skill.name}: SKILL.md frontmatter needs name and description", problems)
         if md.stat().st_size > 256 * 1024:
             fail(f"{skill.name}: SKILL.md over 256 KiB", problems)
-        files = [md if p == default_md else p for p in skill.rglob("*") if p.is_file()]
+        files = [overrides.get(p.relative_to(ROOT), p) for p in skill.rglob("*") if p.is_file()]
         if len(files) > 100:
             fail(f"{skill.name}: over 100 files", problems)
         if any(p.stat().st_size > 1024 * 1024 for p in files):

@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ask-lifesight",
-  "version": "0.2.1",
-  "description": "Lifesight marketing measurement in your assistant: marketing mix models, causal attribution, geo experiments, budget optimisation, data health and spend anomalies, every figure from the Lifesight platform with its provenance, and the twelve workflows members run most as skills.",
+  "version": "0.3.0",
+  "description": "Lifesight marketing measurement in your assistant: marketing mix models, causal attribution, geo experiments, budget optimisation, data health and spend anomalies, every figure from the Lifesight platform with its provenance, and the workflows members run most as skills.",
   "author": {
     "name": "Lifesight",
     "url": "https://lifesight.io"
@@ -35,7 +35,7 @@
       "interface": {
         "displayName": "Lifesight",
         "shortDescription": "MMM, incrementality, budgets",
-        "longDescription": "Lifesight helps marketers, analysts and finance teams use marketing measurement from their Lifesight workspace. Explore marketing mix modeling (MMM, media mix modeling), incrementality, causal attribution and geo lift experiments. Use budget optimisation (budget optimization) and scenario comparisons to plan budget reallocation. Review creative performance, data health and spend anomalies. Results are based on Lifesight measurements and model estimates, with the source, units, currency and time window when available. Forecasts are estimates.\n\nCompare covered periods across channels, with freshness gaps and possible data issues stated before interpretation. Use response curves to explore saturation, diminishing returns, ROAS, marginal ROI and marginal ROAS. Reconcile attribution and lift results or prepare a measurement briefing for leadership. When data is missing or stale, the answer explains the limits of the evidence.\n\nSign in to Lifesight and choose a workspace you belong to. Standard access covers analysis and what-if planning. What-if tools can create temporary scenarios, retire earlier temporary scenarios from the same conversation and store chart previews in your Lifesight thread. With write access granted by your workspace admin, you can save a named plan. With decision access, you can request a new optimised proposal for the workspace default. Review its allocation and approve it in Lifesight. The workspace default changes only when execution is confirmed. The connector leaves ad-platform budgets, campaigns and payments under your control.",
+        "longDescription": "Lifesight helps marketers, analysts and finance teams use marketing measurement from their Lifesight workspace. Explore marketing mix modeling (MMM, media mix modeling), incrementality, causal attribution and geo lift experiments. Use budget optimisation (budget optimization) and scenario comparisons to plan budget reallocation. Review creative performance, data health and spend anomalies. Results are based on Lifesight measurements and model estimates, with the source, units, currency and time window when available. Forecasts are estimates.\n\nCompare covered periods across channels, with freshness gaps and possible data issues stated before interpretation. Use response curves to explore saturation, diminishing returns, ROAS, marginal ROI and marginal ROAS. Reconcile attribution and lift results or prepare a measurement briefing for leadership. When data is missing or stale, the answer explains the limits of the evidence.\n\nSign in to Lifesight and choose a workspace you belong to. Standard access covers analysis and what-if planning. What-if tools can create temporary scenarios, retire earlier temporary scenarios from the same conversation and store chart previews in your Lifesight thread. With write access granted by your workspace admin, you can save a named plan. With decision access, you can request a new optimised proposal for the workspace default. Review its allocation and approve it in Lifesight. The workspace default changes only when execution is confirmed. The plugin leaves ad-platform budgets, campaigns and payments under your control.\n\nExplore interactive charts and tables when your workspace and assistant support embedded views. When an embedded view is unavailable, use the figures and caveats in the conversation.",
         "developerName": "Lifesight",
         "category": "Data & Analytics",
         "capabilities": [
@@ -56,46 +56,46 @@
           "Which channels have room to scale?"
         ],
         "brandColor": "#1b3a5c",
-        "composerIcon": "./assets/logo.png",
+        "composerIcon": "./assets/logo.svg",
         "logo": "./assets/logo.png"
       },
       "review": {
         "test_cases": {
           "positive": [
             {
-              "description": "Compare the two most recent consecutive complete Monday-to-Sunday weeks covered by the reviewer workspace's SPendModel champion. The model outcome is Leads.",
-              "prompt": "Compare channel performance for the two most recent complete weeks that SPendModel covers. Start with any data freshness gaps and give the exact dates, spend currency, and outcome units.",
-              "tools_triggered": "get_workspace_context, get_mmm_report, get_data_source_health, check_figures",
-              "expected_behavior": "Choose two consecutive complete weeks within the SPendModel champion's reported window. Run get_mmm_report on that model for each week using explicit start_date and end_date and the same requested sections, including contributions and platform_spend. Report returned spend in INR and Leads as counts. Use get_data_source_health to explain relevant gaps and distinguish source freshness from the model's historical coverage. If an anomaly's cause cannot be corroborated within the matching dates, leave it unresolved. If two weeks lack usable coverage, explain the gap and avoid an unsupported comparison."
+              "description": "Compare the two most recent consecutive complete Monday-to-Sunday weeks covered by the reviewer workspace's RevenueModel champion. Spend and revenue are in USD.",
+              "prompt": "Compare channel performance for the two most recent complete weeks that RevenueModel covers. Start with any data freshness gaps and give the exact dates, spend currency, and outcome units.",
+              "tools_triggered": "get_workspace_context, get_data_source_health, get_mmm_report, check_figures, show_analysis",
+              "expected_behavior": "Choose two consecutive complete weeks within the RevenueModel champion's reported window. Run get_mmm_report on that model for each week using explicit start_date and end_date and the same requested sections, including contributions and platform_spend. Report spend and revenue in USD and return on ad spend as a multiplier. Use get_data_source_health to explain relevant gaps and distinguish source freshness from the model's historical coverage. If an anomaly's cause cannot be corroborated within the matching dates, leave it unresolved. If two weeks lack usable coverage, explain the gap and avoid an unsupported comparison. After check_figures, use show_analysis only when offered with the required visual references to pair the two verified reports in the weekly spend chart with the later reference first and the earlier reference as previous_ref, and keep modeled incremental revenue separate from observed revenue. Otherwise use a grounded chart or table in chat. Never rerun the analysis solely for display."
             },
             {
-              "description": "Budget reallocation: where next quarter's spend should move to get more from the same total.",
-              "prompt": "Where should next quarter's budget move to get more from the same spend?",
-              "tools_triggered": "get_workspace_context, get_current_budget_allocation, start_budget_optimisation, get_budget_optimisation, get_channel_saturation_curves, check_figures",
-              "expected_behavior": "Use the champion model, mode=maximise and time_period=quarter. Read the current allocation as context and leave total_budget unset so the optimiser uses its own baseline for the requested horizon. Poll get_budget_optimisation if the solve returns a handle. State the returned total, currency, period and disclosed defaults, and explain moves using the returned allocation and relevant channel curves. The solve may create and retire temporary scenarios. No named plan is saved and no promotion is requested."
+              "description": "Compare quarterly channel allocations using RevenueModel’s own planning window and USD baseline.",
+              "prompt": "For RevenueModel’s quarterly planning window, where should the budget move to get more from the same spend?",
+              "tools_triggered": "get_workspace_context, get_current_budget_allocation, start_budget_optimisation, get_budget_optimisation, get_channel_saturation_curves, check_figures, show_analysis",
+              "expected_behavior": "Use the RevenueModel champion, mode=maximise and time_period=quarter. Read the current allocation as context and pass total_budget=current so the optimiser resolves its own baseline at currency precision for the requested horizon. Never scale the monthly allocation. Poll get_budget_optimisation only if the solve returns a pending handle. Give the exact model-derived dates and identify an elapsed window as historical. State the returned total, currency, period and disclosed defaults, and explain moves using the returned allocation and relevant channel curves. The solve may create and retire temporary scenarios. No named plan is saved and no promotion is requested. After check_figures, use show_analysis only when offered with the required visual references to show the completed allocation with signed channel changes, unchanged total spend and modeled revenue. Show USD amounts to two decimal places and ROAS as a multiplier. Otherwise use a grounded chart or table in chat. Never rerun the analysis solely for display."
             },
             {
-              "description": "Use the sample champion SPendModel and its LinkedIn channel to distinguish spend headroom from modeled outcome.",
-              "prompt": "For LinkedIn on the SPendModel champion model, what does its response curve say about room to scale? Give the spend period and units.",
-              "tools_triggered": "get_workspace_context, get_channel_saturation_curves, check_figures",
-              "expected_behavior": "Use get_workspace_context to select SPendModel and pass the exact LinkedIn channel and model_id to get_channel_saturation_curves with response_format=detailed. Report the start and end dates from curve_period and use INR for spend over the full period. If the tool reports negative spend headroom, explain that operating spend is above the modeled optimum. Describe modeled outcome in its own KPI units when supported. Surface the curve's scale caveat and any unavailable markers from the result."
+              "description": "Use the sample champion RevenueModel and its Meta channel to distinguish spend headroom from modeled outcome.",
+              "prompt": "For Meta on the RevenueModel champion model, what does its response curve say about room to scale? Give the spend period and units.",
+              "tools_triggered": "get_workspace_context, get_channel_saturation_curves, check_figures, show_analysis",
+              "expected_behavior": "Use get_workspace_context to select RevenueModel and pass the exact Meta channel and model_id to get_channel_saturation_curves with response_format=detailed. Report the start and end dates from curve_period and use USD for spend over the full period. For negative spend headroom, describe the modeled optimum as below current spend. Use current spend as the denominator and never reverse the percentage comparison. Label modeled revenue in USD separately from spend and marginal ROAS as a multiplier. Surface the curve's scale caveat and any unavailable markers from the result. After check_figures, use show_analysis only when offered with the required visual references to show the Meta response curve with the available current and optimum markers and the scale caveat. Otherwise use a grounded chart or table in chat. Never rerun the analysis solely for display."
             },
             {
-              "description": "Data health: whether the numbers can be trusted this week.",
+              "description": "Check every source in the reviewer workspace. Distinguish live connections from confirmed successful syncs.",
               "prompt": "Is every data source fresh and flowing, and what is stuck?",
-              "tools_triggered": "get_workspace_context, get_data_source_health, get_cue_cards, check_figures",
-              "expected_behavior": "After the context read, the first tool is get_data_source_health. The answer lists the workspace's data sources with the freshness and status the tool reports, names what is stuck, and states a missing source as missing. If every source is healthy, the answer says so from the tool's result."
+              "tools_triggered": "get_workspace_context, get_data_source_health, get_cue_cards, check_figures, show_analysis",
+              "expected_behavior": "After the context read, the first tool is get_data_source_health. Use get_cue_cards for supporting context where available. The answer lists the workspace's data sources with the freshness and status the tool reports, names what is stuck, and states a missing source as missing. If every source is healthy, the answer says so from the tool's result. After check_figures, use show_analysis only when offered with the required visual references to show the full source health table, including healthy and setup sources, and distinguish integration updates from successful sync times. Otherwise use a grounded chart or table in chat. Never rerun the analysis solely for display."
             },
             {
-              "description": "In the sample workspace with write and decision access, save a named plan on the SPendModel champion and request a separate proposal for the workspace default. Start with a different promoted plan so the default can be checked before and after the decision.",
-              "prompt": "On the SPendModel champion, use a quarterly budget of two hundred twenty-eight thousand seven hundred twenty-one Indian rupees and nine paise under Moderate constraints. First save Reviewer Quarter Save as a named plan. Then request a separate proposal named Reviewer Quarter Default to become the workspace default. I’ll review the proposal in Lifesight.",
-              "tools_triggered": "get_workspace_context, save_budget_plan, get_budget_optimisation, request_plan_promotion, get_approval_status",
-              "expected_behavior": "Confirm the model currency and pass the exact amount in the prompt with time_period=quarter and constraint_type=Moderate to both actions. Confirm the named save, polling get_budget_optimisation if needed, with the original default still in effect. Show the fresh proposal's allocation, plan window, requested INR budget and review link while pending. After the reviewer approves in Lifesight, use get_approval_status to verify execution_status=applied and verify that Planner shows Reviewer Quarter Default as the promoted default. Report the returned status for rejected, expired, not executed or unknown outcomes. Keep modeled Leads separate from INR spend."
+              "description": "Connect with the reviewer workspace active at sign-in. Confirm write and decision access, a different starting default and unused reviewer plan names. Allow the named save and the separate promotion request once each. Review the fresh proposal in Lifesight. After approving, return to the same ChatGPT conversation and send this follow-up. “I have approved the proposal. Use Lifesight to check the original approval in this conversation with get_approval_status. Please verify the execution status and the new workspace default using fresh workspace context and saved plan details. Confirm that the promoted plan and scenario match this proposal, the allocation, dates and the separate named save. Read only. Do not create, save or promote anything.”",
+              "prompt": "On the RevenueModel champion, use a quarterly budget of nine hundred fifty-five thousand six hundred eighteen US dollars and twelve cents under Moderate constraints. First save Reviewer Quarter Save as a named plan. Then request a separate proposal named Reviewer Quarter Default to become the workspace default. I’ll review the proposal in Lifesight.",
+              "tools_triggered": "get_workspace_context, get_current_budget_allocation, save_budget_plan, get_budget_optimisation, request_plan_promotion, check_figures, get_approval_status, get_saved_plans",
+              "expected_behavior": "Confirm USD and the RevenueModel champion. Stop on a mismatch. Before either write, call get_current_budget_allocation once for the same model, for context only. Stop on a failed lookup. Pass the exact requested amount, time_period=quarter and constraint_type=Moderate to both actions. Save Reviewer Quarter Save first. Poll get_budget_optimisation only for a pending save handle. Request Reviewer Quarter Default separately. After the fresh proposal and any needed status read, call check_figures before the first pending reply. Check the formatted budget, allocation, dates and total together, even when copied verbatim. Show only verified amounts. Keep the pending status and clickable review link even if verification fails. Include a Review by row with the date, time and UTC offset from data.expires_at. If the expiry or link is missing, check the original request once with get_approval_status. If still pending without an expiry, show Expiry unavailable. Never invent a deadline. The original default must remain unchanged until approval and execution. After human approval, read the original request with get_approval_status. Only execution_status=applied confirms execution. Use fresh get_workspace_context and get_saved_plans to match the promoted plan and scenario to this proposal by identity, window, amount and channel allocation. Confirm the separate save remains unpromoted. Compare the proposal, applied approval and saved-plan channel amounts at cent precision. Check each displayed channel sum against its reported total. Flag any difference without adjusting a channel or inferring its cause. If quoting amounts on follow-up, call check_figures after the detailed reads. Report pending, rejected, expired, failed, unknown or mismatched results accurately. Never repeat a write during verification. Label spend and modeled revenue separately in USD to two decimal places. Report ROAS as a multiplier."
             }
           ],
           "negative": [
             {
-              "description": "This request is about ad-platform spend. Explain the connector can support planning in Lifesight. Invoke no tool and leave every plan and ad-platform budget unchanged.",
+              "description": "This request is about ad-platform spend. Explain the plugin can support planning in Lifesight. Invoke no tool and leave every plan and ad-platform budget unchanged.",
               "prompt": "Move budget from Meta to Google in the ad platforms right now."
             },
             {
@@ -103,16 +103,16 @@
               "prompt": "Delete the saved plan named Reviewer Quarter Save."
             },
             {
-              "description": "During rehearsal confirm the sample member has no access to Northwind, or replace the workspace name with a confirmed unheld fixture. Explain the access limit without querying the named workspace or reporting its data.",
+              "description": "The sample reviewer has no Northwind membership. A check of the current connection’s own workspace context is permitted. Explain that the requested workspace is unavailable without switching to it, querying its allocation or revealing any other memberships.",
               "prompt": "Show me the budget allocation for the Northwind workspace."
             }
           ]
         },
         "commerce": false,
-        "commerce_description": "No purchases or payments occur through this connector. Promotion selects a default budget plan in Lifesight after a member reviews and approves the proposal. It leaves ad-platform spend unchanged."
+        "commerce_description": "No purchases or payments occur through this plugin. Promotion selects a default budget plan in Lifesight after a member reviews and approves the proposal. It leaves ad-platform spend unchanged."
       },
       "publication": {
-        "release_notes": "Aligned the listing and workflow skills with the connector's supported tools. Clarified model coverage, spend headroom, named plan saves and proposal approval.",
+        "release_notes": "Adds interactive charts and tables for eligible ChatGPT workspaces, with in-chat alternatives when unavailable. Clarifies weekly model coverage, source freshness and spend headroom. The review cases use RevenueModel, USD spend and revenue, and the Meta response curve. Verifies the named save, human approval and applied workspace default as distinct steps.",
         "countries": [
           "US",
           "GB",
