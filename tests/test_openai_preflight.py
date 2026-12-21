@@ -84,6 +84,23 @@ class PreflightTests(unittest.TestCase):
         self.assertIn("interactive", metadata["publication"]["release_notes"])
         self.assertNotIn("Demo STG", json.dumps(metadata))
 
+    def test_production_review_uses_revenue_model_and_usd(self):
+        metadata = json.loads((self.root / "plugin.json").read_text())["extensions"]["com.openai"]
+        weekly, budget, curve, health, promotion = metadata["review"]["test_cases"]["positive"]
+        for case in (weekly, budget, curve, promotion):
+            self.assertIn("RevenueModel", case["prompt"])
+            self.assertIn("USD", case["expected_behavior"])
+        self.assertIn("modeled incremental revenue", weekly["expected_behavior"])
+        self.assertIn("total_budget=current", budget["expected_behavior"])
+        self.assertIn("Meta", curve["prompt"])
+        self.assertIn("successful sync", health["expected_behavior"])
+        self.assertIn("nine hundred fifty-five thousand six hundred eighteen US dollars and twelve cents",
+                      promotion["prompt"])
+        self.assertIn("Moderate", promotion["prompt"])
+        self.assertIn("each displayed channel sum", promotion["expected_behavior"])
+        for stale in ("SPendModel", "LinkedIn", "INR", "Leads", "paise"):
+            self.assertNotIn(stale, json.dumps(metadata["review"]["test_cases"]["positive"]))
+
     def test_oauth_required_in_source_and_zip_in_both_modes(self):
         path = self.root / "mcp.json"
         mcp = json.loads(path.read_text())
