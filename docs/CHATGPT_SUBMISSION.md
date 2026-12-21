@@ -1,6 +1,6 @@
 # ChatGPT submission runbook — updated 20 December 2026
 
-The public package is prepared as version `0.3.0`. Draft setup, review submission and publication are
+The public package is prepared as version `0.3.1`. Draft setup, review submission and publication are
 separate milestones. Local checks cannot prove portal scan outcomes, reviewer access or production health.
 
 ## What is prepared

@@ -1,6 +1,6 @@
 # The ChatGPT plugin listing (WP-CG3.1)
 
-The 0.3.0 draft includes OAuth Client ID Metadata Document (CIMD) authentication for the production MCP server.
+The 0.3.1 draft includes OAuth Client ID Metadata Document (CIMD) authentication for the production MCP server.
 See [the submission runbook](CHATGPT_SUBMISSION.md) for review materials and portal checks.
 
 What the package for the ChatGPT Plugins dashboard is, where each listing field comes from, the search
@@ -45,9 +45,9 @@ Read from `developers.openai.com/plugins/deploy/submission` and `/plugins/build/
 | Field | Limit | Value | Count |
 |---|---|---|---|
 | `displayName` | 30 | Lifesight | 9 |
-| `shortDescription` | 30 | MMM, incrementality, budgets | 28 |
+| `shortDescription` | 30 | Agentic marketing measurement | 29 |
 | `longDescription` | 4000 | measurement use cases, workspace access, scratch scenarios and chart previews, named save, and human approval for promotion | see the checker's output |
-| `developerName` | 80 | Lifesight | 9 |
+| `developerName` | 80 | Lifesight LLC | 13 |
 | `category` | one of the dashboard's titles | Data & Analytics | |
 | `capabilities` | 20, each 120 | six grouped capabilities from the assistant-only profile | |
 | `defaultPrompt` | 3, each 128 | three starters for covered weekly periods, budget planning and channel headroom | |
@@ -56,8 +56,11 @@ Read from `developers.openai.com/plugins/deploy/submission` and `/plugins/build/
 | `composerIcon` | square, 48 px or more | `./assets/logo.svg` | |
 | `brandColor` | | `#1b3a5c` | |
 
-The plan asked for a subtitle carrying the search terms; the field is 30 characters, so the terms live in the
-description and in `keywords`.
+The overview opens with the following description, also used for the portable manifest.
+
+> Lifesight is an agentic marketing measurement platform that combines MMM and Causal Attribution to measure incremental ROI, forecast outcomes and optimize budgets.
+
+The subtitle is limited to 30 characters. The verified developer identity determines the directory byline.
 
 The root `description` and the `longDescription` are the plugin's portable identity: the directory is shared by
 ChatGPT and Codex, so neither names a host (the checker refuses "ChatGPT", "Claude" or "Codex" in either).
@@ -104,7 +107,7 @@ the harness's selection eval), the commerce declaration and the release notes; t
 - ~~The Claude side (`.mcp.json`, `server.json`) still names `https://mcp.lifesight.io/mcp`~~ **CLOSED,
   verified 2026-10-06:** `.mcp.json`, `mcp.json`, `server.json`'s `remotes` and the README's install
   section all name `https://ask.lifesight.io/mcp`. The old 1.0 host appears nowhere in this repository
-  except in this note. `server.json` DOES still say version 0.1.0 while the plugin manifests say 0.3.0
+  except in this note. `server.json` DOES still say version 0.1.0 while the Claude manifest says 0.3.0 and the OpenAI package says 0.3.1
   (the registry entry was published at 0.1.0) — that half of the finding stands, and it is the Claude
   listing build's change, not this one; the ChatGPT checker validates its own manifest independently.
 - Three skills quote member utterances and argument formats with figures ("Meta says 4x", "what if I cut 10%",
