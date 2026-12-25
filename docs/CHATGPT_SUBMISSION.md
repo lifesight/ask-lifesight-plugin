@@ -1,13 +1,26 @@
-# ChatGPT submission runbook — updated 20 December 2026
+# ChatGPT submission runbook
 
-The public package is prepared as version `0.3.2`. Draft setup, review submission and publication are
+The public package is prepared as version `0.3.3`. Draft setup, review submission and publication are
 separate milestones. Local checks cannot prove portal scan outcomes, reviewer access or production health.
 
 ## What is prepared
 
 The package contains a production MCP endpoint, thirteen workflow skills, branding, listing metadata,
 five positive and three negative case definitions, commerce disclosure and release notes. It preserves
-read, write and decide. The owner selected United States, UK, Australia and New Zealand: `US`, `GB`, `AU`, `NZ`.
+read, write and decide. Version 0.3.3 clears the previous US, GB, AU and NZ allowlist.
+
+## Update the existing public listing
+
+1. Build the draft ZIP below. In the Lifesight ChatGPT Production project, open the published Lifesight
+   plugin and choose **Upload new version** or **Create draft from ZIP**. Keep the current version live.
+2. Confirm version 0.3.3, all thirteen skills and unrestricted country targeting. Check that the existing
+   recording and reviewer details are available for review and supply them in the portal if required.
+   The MCP endpoint and OAuth settings are unchanged. No MCP update is needed for this release.
+3. Complete the package review and publish the approved version. Check the existing direct link and
+   directory search from a previously excluded market, such as India, and a previously included market.
+   OpenAI's own regional, plan and workspace eligibility rules still apply.
+
+## Package background
 
 Seven previously malformed YAML descriptions are quoted correctly. The optimisation case no longer calls
 the entire connection read-only. Model forecasts are described as estimates. The public builder no longer
@@ -102,8 +115,7 @@ Review the saved draft and exercised production experience before submitting for
   then set `review.demo_recording_url` to its real HTTPS URL. Do not substitute a script or placeholder URL.
 - Enter reviewer credentials, login URL, workspace and sign-in instructions only through secure portal
   fields. Test immediate login without MFA approval, codes, magic links or private-network dependencies.
-- Confirm the imported publisher, cases, release notes and countries. Test availability for the chosen
-  regions, including the UK. Confirm commerce=false accurately describes the submitted tools.
+- Confirm the imported publisher, cases, release notes and global availability. Confirm commerce=false accurately describes the submitted tools.
 - Inspect the uploaded metadata version and the current production tool snapshot together. Reupload replaces
   package contents; omitted fields can preserve earlier saved values. Do not assume a new ZIP clears them.
 
@@ -117,10 +129,10 @@ uv run --no-project --with jsonschema --with pyyaml --with pillow python -I scri
 uv run --no-project --with jsonschema --with pyyaml --with pillow python -I tests/test_openai_preflight.py
 ```
 
-Country declarations are optional in the ZIP. Omitting them preserves portal targeting; an explicit empty
-list removes restrictions. This package explicitly uses the owner's four selected codes. Final imported
-targeting still needs confirmation in the portal. Optional dark assets and screenshots are not required;
-the ZIP omits screenshots. Verify the production tool scan reports the expected UI resource before adding any.
+Lifesight requires `extensions.com.openai.publication.countries` to be `[]` in both modes. Omitting
+the field preserves prior portal targeting. An empty array removes publisher country restrictions.
+Verify the imported setting before review. The ZIP omits screenshots. Verify the production tool
+scan reports the expected UI resource before adding any.
 
 ## Review and publication
 

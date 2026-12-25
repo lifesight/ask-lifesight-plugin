@@ -6,7 +6,8 @@ The public builder validates a portable Ask Lifesight package and the actual ZIP
 
 [[scripts/openai_preflight.py#check_source]] checks the production OAuth configuration, metadata, safe assets, review field shapes and parsed skill YAML before packaging.
 
-Version 0.2.1 quotes seven descriptions containing colons, removes the stale read-only review wording and describes model forecasts as estimates. The owner selected US, GB, AU and NZ. Country omission is valid in the portable ZIP; imported targeting still needs portal confirmation.
+Starting with version 0.3.3, the OpenAI package requires `extensions.com.openai.publication.countries`
+to be `[]` for global availability. Omitting the field preserves the previous country restrictions.
 
 ## Archive validation
 

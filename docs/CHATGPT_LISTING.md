@@ -1,6 +1,6 @@
 # The ChatGPT plugin listing (WP-CG3.1)
 
-The 0.3.2 draft includes OAuth Client ID Metadata Document (CIMD) authentication for the production MCP server.
+The 0.3.3 draft includes OAuth Client ID Metadata Document (CIMD) authentication for the production MCP server.
 See [the submission runbook](CHATGPT_SUBMISSION.md) for review materials and portal checks.
 
 What the package for the ChatGPT Plugins dashboard is, where each listing field comes from, the search
@@ -86,11 +86,10 @@ The submission itself, step by step with every input and attestation, is `docs/C
 the manifest carries the five positive and three negative review cases (`extensions.com.openai.review`, taken from
 the harness's selection eval), the commerce declaration and the release notes; the items below stay the owner's.
 
-- Confirm Data & Analytics and the four intended countries in the imported listing.
-- `extensions.com.openai.publication.countries`: a manifest field (uppercase ISO country codes, an allowlist;
-  the checker validates the shape when present). The owner selected US, GB, AU and NZ on 5 October;
-  omission is allowed by OpenAI and preserves saved portal targeting. A release note for
-  the version goes in `publication.release_notes` beside it.
+- Confirm the Data & Analytics category and global availability in the imported listing.
+- Keep `extensions.com.openai.publication.countries` set to `[]`. OpenAI preserves the previous
+  targeting when this field is omitted. An empty array clears the publisher's country restrictions.
+  The Lifesight preflight enforces this in the manifest and the ZIP.
 - The reviewer's test account on the populated test workspace (EXT-2) and the video walkthrough, whose URL goes
   into `extensions.com.openai.review.demo_recording_url` (`--submission` on the checker refuses a package without
   it). The eight test cases are in the manifest already and read-only in the dashboard once uploaded.
@@ -107,7 +106,7 @@ the harness's selection eval), the commerce declaration and the release notes; t
 - ~~The Claude side (`.mcp.json`, `server.json`) still names `https://mcp.lifesight.io/mcp`~~ **CLOSED,
   verified 2026-10-06:** `.mcp.json`, `mcp.json`, `server.json`'s `remotes` and the README's install
   section all name `https://ask.lifesight.io/mcp`. The old 1.0 host appears nowhere in this repository
-  except in this note. `server.json` DOES still say version 0.1.0 while the Claude manifest says 0.3.0 and the OpenAI package says 0.3.2
+  except in this note. `server.json` DOES still say version 0.1.0 while the Claude manifest says 0.3.0 and the OpenAI package says 0.3.3
   (the registry entry was published at 0.1.0) — that half of the finding stands, and it is the Claude
   listing build's change, not this one; the ChatGPT checker validates its own manifest independently.
 - Three skills quote member utterances and argument formats with figures ("Meta says 4x", "what if I cut 10%",

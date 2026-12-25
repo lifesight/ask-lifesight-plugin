@@ -30,7 +30,6 @@ STEERING = re.compile(
     r"|do not use other|the only)\b", re.I)
 FIGURE = re.compile(r"\d")  # listing copy is model-visible prose and carries no figure of any kind
 CONTROL = re.compile(r"[\x00-\x08\x09\x0b-\x1f\x7f]")  # tabs and other control characters are rejected; newlines stay
-COUNTRY = re.compile(r"^[A-Z]{2}$")
 REVIEW_COUNTS = {"positive": 5, "negative": 3}  # EXACTLY these for the initial MCP review (submission page, 2026-10-02)
 REVIEW_TEXT_MAX = 4000
 POSITIVE_FIELDS = ("description", "prompt", "tools_triggered", "expected_behavior")
@@ -199,9 +198,6 @@ def main(argv: list[str] | None = None) -> int:
         if not (ROOT / rel).is_file():
             fail(f"screenshot missing: {rel}", problems)
     publication = openai.get("publication", {})
-    for code in publication.get("countries", []):
-        if not COUNTRY.match(str(code)):
-            fail(f"publication.countries: uppercase two-letter country codes only: {code!r}", problems)
     notes = str(publication.get("release_notes") or "")
     if FIGURE.search(notes) or CONTROL.search(notes):
         fail("publication.release_notes carries a figure or a control character", problems)
