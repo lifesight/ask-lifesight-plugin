@@ -194,7 +194,9 @@ class PreflightTests(unittest.TestCase):
 
         with zipfile.ZipFile(self.root / "dist/ask-lifesight-chatgpt.zip") as archive:
             self.assertEqual(archive.read("plugin.json"), (self.root / "plugin.json").read_bytes())
-            interface = json.loads(archive.read("plugin.json"))["extensions"]["com.openai"]["interface"]
+            metadata = json.loads(archive.read("plugin.json"))["extensions"]["com.openai"]
+            self.assertEqual(metadata["publication"]["countries"], [])
+            interface = metadata["interface"]
             for field, asset in (("logo", "assets/logo.png"), ("composerIcon", "assets/logo.svg")):
                 self.assertEqual(interface[field], f"./{asset}")
                 self.assertEqual(archive.read(asset), (self.root / asset).read_bytes())
@@ -417,20 +419,24 @@ class PreflightTests(unittest.TestCase):
     def test_final_mode_requires_actual_video(self):
         self.assertTrue(any("demo_recording_url" in x for x in preflight.check_source(self.root, submission=True)))
 
-    def test_country_omission_and_explicit_empty_are_valid(self):
-        for value in (None, []):
-            def change(manifest):
-                publication = manifest["extensions"]["com.openai"]["publication"]
-                if value is None:
-                    publication.pop("countries", None)
-                else:
-                    publication["countries"] = value
-            self.update_manifest(change)
-            self.assertFalse(any("countries" in x for x in preflight.check_source(self.root)))
+    def test_public_manifest_explicitly_clears_country_restrictions(self):
+        metadata = json.loads((self.root / "plugin.json").read_text())["extensions"]["com.openai"]
+        self.assertEqual(metadata["publication"]["countries"], [])
 
-    def test_supplied_publication_countries_are_valid(self):
-        self.update_manifest(lambda m: m["extensions"]["com.openai"]["publication"].update(countries=["US", "GB", "AU", "NZ"]))
-        self.assertEqual(preflight.check_source(self.root), [])
+    def test_country_restrictions_and_omission_block_source_and_zip(self):
+        for fields in ({}, {"countries": ["US", "GB", "AU", "NZ"]}, {"countries": ["IN"]},
+                       {"countries": None}, {"countries": "[]"}):
+            with self.subTest(fields=fields):
+                def change(manifest):
+                    publication = manifest["extensions"]["com.openai"]["publication"]
+                    publication.pop("countries", None)
+                    publication.update(fields)
+                self.update_manifest(change)
+                archive = self.archive()
+                for submission in (False, True):
+                    for errors in (preflight.check_source(self.root, submission=submission),
+                                   preflight.check_zip(archive, submission=submission)):
+                        self.assertTrue(any("publication.countries" in e for e in errors), errors)
 
     def test_semver_rejects_numeric_prerelease_leading_zero(self):
         self.update_manifest(lambda m: m.update(version="1.0.0-01"))

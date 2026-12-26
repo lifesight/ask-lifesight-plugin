@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ask-lifesight",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Lifesight is an agentic marketing measurement platform that combines MMM and Causal Attribution to measure incremental ROI, forecast outcomes and optimize budgets.",
   "author": {
     "name": "Lifesight",
@@ -112,13 +112,8 @@
         "commerce_description": "No purchases or payments occur through this plugin. Promotion selects a default budget plan in Lifesight after a member reviews and approves the proposal. It leaves ad-platform spend unchanged."
       },
       "publication": {
-        "release_notes": "Adds interactive charts and tables for eligible ChatGPT workspaces, with in-chat alternatives when unavailable. Clarifies weekly model coverage, source freshness and spend headroom. The review cases use RevenueModel, USD spend and revenue, and the Meta response curve. Verifies the named save, human approval and applied workspace default as distinct steps.",
-        "countries": [
-          "US",
-          "GB",
-          "AU",
-          "NZ"
-        ]
+        "release_notes": "Expands availability to all supported countries. The existing interactive charts, skills, tools and permissions are unchanged.",
+        "countries": []
       }
     }
   }
