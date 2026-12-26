@@ -32,9 +32,8 @@ and documentation, visit the [Help Center](https://docs.lifesight.io/).
 The ChatGPT plugin ZIP contains `plugin.json` (the open agent-plugins manifest with OpenAI's
 `extensions.com.openai.interface` block), `mcp.json` (the server at `https://ask.lifesight.io/mcp`), the
 thirteen skills with their references and the brand assets. `uv run --no-project --with jsonschema --with pyyaml --with pillow python -I scripts/build_openai_zip.py --draft`
-runs local package and ZIP checks and writes `dist/ask-lifesight-chatgpt.zip` for the Plugins dashboard;
-`docs/CHATGPT_LISTING.md` records the listing fields, the search terms and what the owner supplies at
-submission.
+runs local package and ZIP checks and writes `dist/ask-lifesight-chatgpt.zip` for the Plugins dashboard.
+Publisher listing notes and submission procedures are maintained internally.
 
 ## Install in Claude
 
@@ -53,8 +52,8 @@ Workspace membership and administrator settings determine what the connection ca
 
 If you installed the plugin in Claude chat or Cowork and still need to connect, open the
 plugin's **Connectors** tab and connect to `https://ask.lifesight.io/mcp`.
-The skills below work in chat, Cowork and Claude Code. Clients with only the connector can
-also use these workflows as MCP prompts.
+The skills below work in chat, Cowork and Claude Code. If you use only the connector,
+the available MCP prompts depend on the server configuration and your client.
 
 | | Skills | House-style hook | Connector |
 |---|---|---|---|
@@ -141,8 +140,10 @@ Project's instructions or your profile preferences.
 
 ## Saving and promoting budget plans
 
-- Read access can create temporary scenarios and store chart previews. Optimisation can
-  remove superseded temporary scenarios in the same thread.
+- With Read (`lifesight.read`), `switch_workspace` changes the active workspace for later
+  calls and `send_feedback` records feedback on an existing Ask Lifesight answer you own.
+- With Read, `start_budget_optimisation` and `compare_budget_scenarios` can create temporary
+  scenarios and remove superseded ones in the same thread. Some tools also store chart previews.
 - With Write, `save_budget_plan` saves a named plan visible to workspace members. It reuses
   a matching reviewed allocation or optimises again. The workspace default stays unchanged.
 - With Decide, `request_plan_promotion` runs a fresh optimisation. Review this separate
@@ -187,6 +188,13 @@ draft-containing responses transiently. The call audit retains metadata and an a
 Disconnecting stops future access without deleting existing records or results already
 shared with your assistant provider. For access or deletion requests, contact
 [privacy@lifesight.io](mailto:privacy@lifesight.io).
+
+## Disable, uninstall and disconnect
+
+Use your assistant's plugin controls to disable or remove the plugin. In Claude Code, run
+`claude plugin disable ask-lifesight@lifesight` or `claude plugin uninstall ask-lifesight@lifesight`.
+A separately authorized connection can remain active after removal. To revoke its access,
+open **Settings → Claude & MCP** in Lifesight and disconnect the relevant client.
 
 ## Changelog
 
