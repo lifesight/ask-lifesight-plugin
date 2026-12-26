@@ -5,13 +5,20 @@ Use [Lifesight MCP](https://docs.lifesight.io/docs/lifesight-mcp) to explore mar
 Your assistant interprets the results that Lifesight returns for your workspace. Check the
 model, coverage dates, units, currency and warnings before acting on a forecast or estimate.
 
-**[Set up ChatGPT](https://docs.lifesight.io/docs/setup-guide-chatgpt)** ·
-**[Set up Claude](https://docs.lifesight.io/docs/lifesight-connector-claude)** ·
+| Connect your workspace | Setup instructions |
+| --- | --- |
+| **[Connect Lifesight in ChatGPT][chatgpt]** | [ChatGPT setup guide](https://docs.lifesight.io/docs/setup-guide-chatgpt) |
+| **[Add Lifesight to Claude][claude]** | [Claude setup guide](https://docs.lifesight.io/docs/lifesight-connector-claude) |
+
+[chatgpt]: https://chatgpt.com/plugins/plugin_asdk_app_6b28cc0eb5e881919f1018edb5ed4c73
+[claude]: https://claude.com/marketplace/plugins/lifesight
+
 [Try example prompts](https://docs.lifesight.io/docs/mcp-prompt-library)
 
 ## ChatGPT
 
-If Lifesight is available in your ChatGPT account, open **Plugins → Lifesight → Connect**.
+Open [Lifesight in ChatGPT][chatgpt] and select **Connect**.
+You can also find Lifesight under **Plugins** in ChatGPT.
 Sign in to Lifesight, choose an active workspace you belong to and review the requested access.
 Then ask “Which Lifesight workspace am I in, and what dates does my model cover?”
 Your workspace administrator must allow ChatGPT. A connection does not create a trial.
@@ -31,7 +38,10 @@ submission.
 
 ## Install in Claude
 
-In Claude Code:
+Open [Lifesight in the Claude marketplace][claude] and select **Add to Claude**.
+Follow the prompts to sign in to Lifesight, choose a workspace and review the requested access.
+
+For Claude Code, run the following commands.
 
 ```
 /plugin marketplace add lifesight/ask-lifesight-plugin
@@ -41,10 +51,10 @@ In Claude Code:
 On the first call, sign in to Lifesight in your browser and review the permissions.
 Workspace membership and administrator settings determine what the connection can access.
 
-In chat (claude.ai and Claude Desktop) and in Cowork, add the plugin, then connect the server
-`https://ask.lifesight.io/mcp` from the plugin's Connectors tab. The skills below work in chat,
-Cowork and Claude Code alike; the workflows are also served as MCP prompts, so a client that has
-only the connector gets them too.
+If you installed the plugin in Claude chat or Cowork and still need to connect, open the
+plugin's **Connectors** tab and connect to `https://ask.lifesight.io/mcp`.
+The skills below work in chat, Cowork and Claude Code. Clients with only the connector can
+also use these workflows as MCP prompts.
 
 | | Skills | House-style hook | Connector |
 |---|---|---|---|
