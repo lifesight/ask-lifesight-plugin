@@ -122,6 +122,9 @@ REQUIRED_WORKFLOWS = {
 }
 
 
+SKILL_INTERFACE = Path("agents/openai.yaml")
+
+
 def skill_overrides(root: Path) -> dict[Path, Path]:
     """Replace only existing skill manifests or flat Markdown references in the ZIP."""
     directory = root / "openai" / "skills"
@@ -139,6 +142,11 @@ def skill_overrides(root: Path) -> dict[Path, Path]:
                 or shared.is_symlink() or not shared.is_dir() or not any(skill.iterdir())):
             raise ValueError(f"{skill.relative_to(root)}: expected an existing regular skill")
         for source in skill.iterdir():
+            if source.name == "agents" and not source.is_symlink() and source.is_dir():
+                # The builder adds this one display file separately from Markdown overrides.
+                if set(source.iterdir()) != {skill / SKILL_INTERFACE}:
+                    raise ValueError(f"{source.relative_to(root)}: expected only openai.yaml")
+                continue
             if source.name == "references" and not source.is_symlink() and source.is_dir():
                 candidates = list(source.iterdir())
                 if not candidates or (shared / "references").is_symlink():
@@ -317,7 +325,10 @@ def check_source(root: Path, *, submission: bool = False) -> list[str]:
         return problems + [str(exc)]
 
     names: set[str] = set()
+    titles: set[str] = set()
     skills = root / "skills"
+    # Source keeps presentation separate from Claude. The ZIP has standard skill paths.
+    source_tree = (root / "openai").is_dir()
     require(skills.is_dir(), "skills directory missing")
     if skills.is_dir():
         for workflow, references in REQUIRED_WORKFLOWS.items():
@@ -329,6 +340,27 @@ def check_source(root: Path, *, submission: bool = False) -> list[str]:
             if not skill.is_dir() or skill.name.startswith(".") or skill.is_symlink():
                 problems.append(f"{skill.name}: immediate regular skill directory required")
                 continue
+            interface_path = skill / SKILL_INTERFACE
+            if source_tree:
+                require(not interface_path.exists(), f"{skill.name}: keep OpenAI metadata out of shared skills")
+                interface_path = root / "openai" / interface_path.relative_to(root)
+            try:
+                if interface_path.is_symlink() or not interface_path.is_file():
+                    raise ValueError
+                agent = yaml.safe_load(interface_path.read_text(encoding="utf-8"))
+                interface = agent.get("interface") if isinstance(agent, dict) else None
+                if not isinstance(interface, dict):
+                    raise ValueError
+            except (OSError, ValueError, yaml.YAMLError):
+                problems.append(f"{skill.name}: missing or invalid agents/openai.yaml interface")
+            else:
+                title = interface.get("display_name")
+                require(text_ok(title, 80), f"{skill.name}: invalid display_name")
+                require(text_ok(interface.get("short_description"), 240), f"{skill.name}: invalid short_description")
+                if isinstance(title, str):
+                    key = " ".join(unicodedata.normalize("NFKC", title).casefold().split())
+                    require(key not in titles, f"{skill.name}: duplicate skill display_name")
+                    titles.add(key)
             default_md = skill / "SKILL.md"
             md = overrides.get(default_md.relative_to(root), default_md)
             try:

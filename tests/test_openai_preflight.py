@@ -29,6 +29,11 @@ class PreflightTests(unittest.TestCase):
         for name in ("skills", "assets"):
             shutil.copytree(ROOT / name, self.root / name)
 
+        for agent in (ROOT / "openai/skills").glob("*/agents/openai.yaml"):
+            destination = self.root / agent.relative_to(ROOT)
+            destination.parent.mkdir(parents=True)
+            shutil.copyfile(agent, destination)
+
     def update_manifest(self, change):
         path = self.root / "plugin.json"
         manifest = json.loads(path.read_text())
@@ -40,7 +45,10 @@ class PreflightTests(unittest.TestCase):
         with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
             for file in self.root.rglob("*"):
                 if file.is_file():
-                    archive.write(file, file.relative_to(self.root).as_posix())
+                    relative = file.relative_to(self.root)
+                    if relative.match("openai/skills/*/agents/openai.yaml"):
+                        relative = relative.relative_to("openai")
+                    archive.write(file, relative.as_posix())
             if extra:
                 extra(archive)
         return path
@@ -48,6 +56,59 @@ class PreflightTests(unittest.TestCase):
     def test_real_public_package_and_zip_pass_draft_checks(self):
         self.assertEqual(preflight.check_source(self.root), [])
         self.assertEqual(preflight.check_zip(self.archive()), [])
+
+    def test_discovery_copy_covers_three_distinct_decisions(self):
+        interface = json.loads((self.root / "plugin.json").read_text())["extensions"]["com.openai"]["interface"]
+        budget, attribution, saturation = interface["defaultPrompt"]
+        self.assertIn("without increasing spend", budget)
+        self.assertIn("incremental sales", attribution)
+        self.assertIn("ROAS", attribution)
+        self.assertIn("response curves", saturation)
+        for disclosure in ("connected Lifesight workspace", "temporary scenarios", "write access",
+                           "decision access", "approve it in Lifesight", "execution is confirmed"):
+            self.assertIn(disclosure, interface["longDescription"])
+
+    def test_discovery_terms_and_examples_are_grounded_in_workspace_data(self):
+        manifest = json.loads((self.root / "plugin.json").read_text())
+        overview = manifest["extensions"]["com.openai"]["interface"]["longDescription"]
+        keywords = [term.casefold() for term in manifest["keywords"]]
+        self.assertEqual(len(keywords), len(set(keywords)))
+        self.assertTrue({"marketing analytics", "marketing attribution", "google ads", "meta ads",
+                         "tiktok ads", "incremental roas", "marketing effectiveness", "advertising spend",
+                         "budget forecasting", "creative performance", "marketing performance"} <= set(keywords))
+        for term in keywords:
+            self.assertIn(term, overview.casefold())
+        self.assertEqual(sum(line.startswith("• ") for line in overview.splitlines()), 8)
+        self.assertIn("channels represented in your connected Lifesight workspace", overview)
+        self.assertIn("up to six scenarios", overview)
+        self.assertIn("Forecasts are model estimates", overview)
+        self.assertIn("never moves money or changes campaigns or budgets on ad platforms", overview)
+
+    def test_skill_display_metadata_required_in_source_and_archive(self):
+        folder = self.root / "openai/skills"
+        agent = folder / "budget-reallocation/agents/openai.yaml"
+        other = folder / "data-health/agents/openai.yaml"
+        for content, reason in (
+            (None, "openai.yaml"), ("interface: [", "openai.yaml"), ("interface: []", "openai.yaml"),
+            ("interface: {display_name: false, short_description: Analyze}", "display_name"),
+            ("interface: {display_name: Budget, short_description: '  '}", "short_description"),
+            (other.read_text(), "duplicate skill display_name"),
+        ):
+            with self.subTest(reason=reason):
+                if content is None:
+                    agent.unlink()
+                else:
+                    agent.write_text(content)
+                for errors in (preflight.check_source(self.root), preflight.check_zip(self.archive())):
+                    self.assertTrue(any(reason in error for error in errors), errors)
+
+    def test_agent_overlay_rejects_links_and_extra_files(self):
+        agent = self.root / "openai/skills/data-health/agents/openai.yaml"
+        agent.unlink()
+        agent.symlink_to(self.root / "plugin.json")
+        self.assertTrue(any("openai.yaml" in error for error in preflight.check_source(self.root)))
+        (agent.parent / "extra.yaml").write_text("unexpected")
+        self.assertTrue(any("expected only openai.yaml" in e for e in preflight.check_source(self.root)))
 
     def test_public_review_covers_conditional_ui_and_separate_approval(self):
         metadata = json.loads((self.root / "plugin.json").read_text())["extensions"]["com.openai"]
@@ -172,7 +233,7 @@ class PreflightTests(unittest.TestCase):
 
     def test_build_uses_chatgpt_overrides_at_standard_skill_paths(self):
         for directory in (".claude-plugin", "docs", "openai", "scripts"):
-            shutil.copytree(ROOT / directory, self.root / directory)
+            shutil.copytree(ROOT / directory, self.root / directory, dirs_exist_ok=True)
         overrides = preflight.skill_overrides(self.root)
         self.assertEqual({path.parent.name for path in overrides if path.name == "SKILL.md"}, {
             "budget-reallocation", "data-health", "saturation-and-headroom", "weekly-performance-readout",
@@ -209,7 +270,11 @@ class PreflightTests(unittest.TestCase):
             self.assertNotIn("registrationUrl", auth)
             packaged = {path.relative_to(self.root).as_posix()
                         for path in (self.root / "skills").rglob("*") if path.is_file()}
-            self.assertEqual({path for path in archive.namelist() if path.startswith("skills/")}, packaged)
+            agents = {f"skills/{name}/agents/openai.yaml" for name in preflight.REQUIRED_WORKFLOWS}
+            self.assertEqual({path for path in archive.namelist() if path.startswith("skills/")}, packaged | agents)
+            for agent in agents:
+                self.assertEqual(archive.read(agent), (ROOT / "openai" / agent).read_bytes())
+                self.assertFalse((ROOT / agent).exists())
             self.assertFalse(any(path.startswith("openai/") for path in archive.namelist()))
             skills = [name for name in packaged if name.endswith("/SKILL.md")]
             self.assertEqual(len(skills), 13)
@@ -330,7 +395,7 @@ class PreflightTests(unittest.TestCase):
 
     def test_override_cannot_hide_missing_shared_drawing_rules(self):
         for directory in ("docs", "openai", "scripts"):
-            shutil.copytree(ROOT / directory, self.root / directory)
+            shutil.copytree(ROOT / directory, self.root / directory, dirs_exist_ok=True)
         path = self.root / "skills/weekly-performance-readout/SKILL.md"
         path.write_text(path.read_text().replace("## How to draw", "## Missing"))
         result = subprocess.run(
@@ -343,7 +408,7 @@ class PreflightTests(unittest.TestCase):
 
     def test_builder_cannot_silently_fall_back_to_native_instructions(self):
         for directory in ("docs", "openai", "scripts"):
-            shutil.copytree(ROOT / directory, self.root / directory)
+            shutil.copytree(ROOT / directory, self.root / directory, dirs_exist_ok=True)
         for missing in ("data-health/SKILL.md", "budget-reallocation/references/plan-report.md"):
             path = self.root / "openai/skills" / missing
             original = path.read_bytes()
@@ -408,7 +473,7 @@ class PreflightTests(unittest.TestCase):
 
     def test_invalid_chatgpt_manifest_is_rejected_even_with_valid_shared_skill(self):
         override = self.root / "openai/skills/budget-reallocation/SKILL.md"
-        override.parent.mkdir(parents=True)
+        override.parent.mkdir(parents=True, exist_ok=True)
         override.write_text("Missing front matter")
         self.assertIn("budget-reallocation: invalid YAML front matter or unreadable SKILL.md",
                       preflight.check_source(self.root))

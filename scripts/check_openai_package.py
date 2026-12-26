@@ -231,6 +231,7 @@ def main(argv: list[str] | None = None) -> int:
         if md.stat().st_size > 256 * 1024:
             fail(f"{skill.name}: SKILL.md over 256 KiB", problems)
         files = [overrides.get(p.relative_to(ROOT), p) for p in skill.rglob("*") if p.is_file()]
+        files.append(ROOT / "openai" / "skills" / skill.name / module.SKILL_INTERFACE)
         if len(files) > 100:
             fail(f"{skill.name}: over 100 files", problems)
         if any(p.stat().st_size > 1024 * 1024 for p in files):

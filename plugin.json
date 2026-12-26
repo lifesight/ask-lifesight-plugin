@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ask-lifesight",
-  "version": "0.3.3",
-  "description": "Lifesight is an agentic marketing measurement platform that combines MMM and Causal Attribution to measure incremental ROI, forecast outcomes and optimize budgets.",
+  "version": "0.3.4",
+  "description": "Use your Lifesight marketing mix model and lift tests to estimate incremental revenue by channel, spot diminishing returns and plan your next advertising budget.",
   "author": {
     "name": "Lifesight",
     "url": "https://lifesight.io"
@@ -28,14 +28,25 @@
     "attribution",
     "marketing measurement",
     "spend anomalies",
-    "data health"
+    "data health",
+    "marketing analytics",
+    "marketing attribution",
+    "Google Ads",
+    "Meta Ads",
+    "TikTok Ads",
+    "incremental ROAS",
+    "marketing effectiveness",
+    "advertising spend",
+    "budget forecasting",
+    "creative performance",
+    "marketing performance"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Lifesight",
         "shortDescription": "Measure ROI, optimize budgets",
-        "longDescription": "Lifesight is an agentic marketing measurement platform that combines MMM and Causal Attribution to measure incremental ROI, forecast outcomes and optimize budgets.\n\nMarketing and finance teams can compare channels using marketing mix modeling (MMM, also called media mix modeling), check incrementality with geo lift experiments and explore budget optimisation (budget optimization) through scenario comparisons. Review budget reallocation alongside creative performance, data health and spend anomalies. Results include the source, units, currency and time window when available. Forecasts are model estimates.\n\nCompare covered periods across channels, with freshness gaps and possible data issues stated before interpretation. Use response curves to explore saturation, diminishing returns, ROAS, marginal ROI and marginal ROAS. Reconcile attribution and lift results or prepare a measurement briefing for leadership. When data is missing or stale, the answer explains the limits of the evidence.\n\nSign in to Lifesight and choose a workspace you belong to. Standard access covers analysis and what-if planning. What-if tools can create temporary scenarios, retire earlier temporary scenarios from the same conversation and store chart previews in your Lifesight thread. With write access granted by your workspace admin, you can save a named plan. With decision access, you can request a new optimised proposal for the workspace default. Review its allocation and approve it in Lifesight. The workspace default changes only when execution is confirmed. The plugin leaves ad-platform budgets, campaigns and payments under your control.\n\nExplore interactive charts and tables when your workspace and assistant support embedded views. When an embedded view is unavailable, use the figures and caveats in the conversation.",
+        "longDescription": "See what your marketing really earns and decide where your next advertising dollar should go.\n\nLifesight combines marketing analytics, marketing mix modeling (MMM), causal attribution and incrementality testing to help you measure marketing effectiveness, forecast outcomes and optimize budgets. Analyze performance across Google Ads, Meta Ads, TikTok Ads and other channels represented in your connected Lifesight workspace.\n\nQuestions you can ask\n• How should I split next quarter’s marketing budget across channels?\n• Meta reports a high ROAS. How much of that revenue is incremental?\n• How much more can I spend on Google Ads before returns diminish?\n• Our ROAS dropped last week. What changed?\n• What happens to revenue if I increase or decrease advertising spend?\n• Which creative tactics should I scale, refresh or reconsider?\n• What did our last geo lift experiment reveal?\n• Prepare my weekly marketing performance report for leadership.\n\nMarketing measurement and attribution\nCompare platform-reported ROAS with incremental ROAS. See how marketing attribution, media mix modeling and geo lift experiments explain differences in channel performance. Use response curves to spot saturation and diminishing returns, then compare marginal ROI and marginal ROAS across channels.\n\nBudget optimization and forecasting\nExplore budget reallocation and compare up to six scenarios using the same model, time period and baseline. For budget forecasting, review projected spend and returns from a saved budget optimisation plan. Forecasts are model estimates.\n\nPerformance monitoring\nInvestigate spend anomalies, review creative performance and check data health. See when each source last updated and where gaps may affect your analysis.\n\nInteractive analysis\nExplore interactive charts, response curves and tables where supported. Results include sources, dates, units and currency when available. When a chart is unavailable, review the figures and limitations in the conversation.\n\nAccess and control\nSign in to Lifesight and choose an eligible workspace. Available analyses depend on your data, models, experiments and permissions. You can revoke access in Lifesight at any time.\n\nStandard access covers analysis and what-if planning. What-if tools can create temporary scenarios, retire earlier temporary scenarios from the same conversation and store chart previews in your Lifesight thread.\n\nWith write access granted by your workspace admin, you can save a named plan. With decision access, you can request a separate proposal to change the workspace default. Review its allocation and approve it in Lifesight. The workspace default changes only when execution is confirmed. The plugin never moves money or changes campaigns or budgets on ad platforms.",
         "developerName": "Lifesight LLC",
         "category": "Data & Analytics",
         "capabilities": [
@@ -51,9 +62,9 @@
         "privacyPolicyURL": "https://lifesight.io/privacy-policy/",
         "termsOfServiceURL": "https://lifesight.io/terms-of-service/",
         "defaultPrompt": [
-          "Compare the two most recent complete weeks covered by my model.",
-          "Where could next quarter’s budget move if the total stays the same?",
-          "Which channels have room to scale?"
+          "How should I reallocate my marketing budget next quarter to maximize incremental revenue without increasing spend?",
+          "Which channels are generating incremental sales, and how does that compare with the ROAS reported by my ad platforms?",
+          "Which advertising channels are saturated, and where should I invest my next dollar? Show me the response curves."
         ],
         "brandColor": "#1b3a5c",
         "composerIcon": "./assets/logo.svg",
@@ -112,7 +123,7 @@
         "commerce_description": "No purchases or payments occur through this plugin. Promotion selects a default budget plan in Lifesight after a member reviews and approves the proposal. It leaves ad-platform spend unchanged."
       },
       "publication": {
-        "release_notes": "Expands availability to all supported countries. The existing interactive charts, skills, tools and permissions are unchanged.",
+        "release_notes": "Adds clearer skill names and descriptions, new starter prompts, and examples of marketing measurement and budget planning questions. Updates discovery keywords. Existing interactive charts, tools, permissions and global availability are unchanged.",
         "countries": []
       }
     }

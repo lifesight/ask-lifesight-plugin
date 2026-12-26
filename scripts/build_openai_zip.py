@@ -104,6 +104,9 @@ def main() -> int:
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as archive:
         for name in ("plugin.json", "mcp.json"):
             archive.write(ROOT / name, name)
+        for manifest in manifests:
+            relative = manifest.parent / module.SKILL_INTERFACE
+            archive.write(ROOT / "openai" / relative, relative.as_posix())
         for directory in ("skills", "assets"):
             for path in sorted((ROOT / directory).rglob("*")):
                 if path.is_file() and "__pycache__" not in path.parts:

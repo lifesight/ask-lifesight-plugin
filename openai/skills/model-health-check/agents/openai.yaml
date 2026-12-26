@@ -1,0 +1,3 @@
+interface:
+  display_name: "Marketing Mix Model Health"
+  short_description: "Check model fit and forecast accuracy before planning"
