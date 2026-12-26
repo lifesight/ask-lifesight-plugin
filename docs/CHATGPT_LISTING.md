@@ -1,6 +1,6 @@
 # The ChatGPT plugin listing (WP-CG3.1)
 
-The 0.3.3 draft includes OAuth Client ID Metadata Document (CIMD) authentication for the production MCP server.
+The 0.3.4 draft includes OAuth Client ID Metadata Document (CIMD) authentication for the production MCP server.
 See [the submission runbook](CHATGPT_SUBMISSION.md) for review materials and portal checks.
 
 What the package for the ChatGPT Plugins dashboard is, where each listing field comes from, the search
@@ -29,7 +29,14 @@ The Claude manifest uses its own `assets/icon.svg`. The ChatGPT ZIP excludes tha
 
 The ChatGPT builder uses `openai/skills/<name>/SKILL.md` in place of the matching shared skill manifest. It validates those files and writes them under the usual `skills/<name>/SKILL.md` paths in the ZIP. The builder keeps the exported `## How to draw` section once in each of the thirteen workflows and adds `openai/visuals.md` only inside the packaged manifests. The shared `skills/` directory remains the source for Claude.
 
-Check the original prompts in fresh chats. Expect weekly spend bars, a budget change chart and a response curve with a table for each. Verify the full source table, the separate approval link and the three refusal paths. For eligible connections, the MCP server supplies the read-only `show_analysis` tool and its embedded resource. The ZIP contains the instructions. If a verified view is unavailable, keep the grounded chart or table in the conversation. Verify an actual embedded render separately from fallback behavior.
+For each workflow, keep the customer-facing title and summary in
+`openai/skills/<name>/agents/openai.yaml`. The builder copies these to
+`skills/<name>/agents/openai.yaml` only in the ZIP. The [skill interface fields](https://developers.openai.com/plugins/deploy/submission-errors)
+are `interface.display_name` and `interface.short_description`. They are separate from the skill identifier
+and routing instructions in `SKILL.md`. The local checks require unique titles and nonempty single-line
+summaries for all thirteen workflows.
+
+Check the original review prompts in fresh chats. Expect weekly spend bars, a budget change chart and a response curve with a table for each. Verify the full source table, the separate approval link and the three refusal paths. For eligible connections, the MCP server supplies the read-only `show_analysis` tool and its embedded resource. The ZIP contains the instructions. If a verified view is unavailable, keep the grounded chart or table in the conversation. Verify an actual embedded render separately from fallback behavior.
 
 Left out on purpose: `.claude-plugin/`, `.mcp.json`, `server.json`, `hooks/`, `guidance/`, `docs/`, `README.md`
 (Claude Code, the MCP Registry and this repo's own readers). A ZIP carrying app references (`apps` or an
@@ -50,15 +57,17 @@ Read from `developers.openai.com/plugins/deploy/submission` and `/plugins/build/
 | `developerName` | 80 | Lifesight LLC | 13 |
 | `category` | one of the dashboard's titles | Data & Analytics | |
 | `capabilities` | 20, each 120 | six grouped capabilities from the assistant-only profile | |
-| `defaultPrompt` | 3, each 128 | three starters for covered weekly periods, budget planning and channel headroom | |
+| `defaultPrompt` | 3, each 128 | three starters for budget reallocation, incremental sales versus reported ROAS, and channel saturation | |
 | `websiteURL`, `supportURL`, `privacyPolicyURL`, `termsOfServiceURL` | HTTPS, 1024 | `https://lifesight.io/mcp/`, `https://lifesight.io/contact-us/`, `https://lifesight.io/privacy-policy/`, `https://lifesight.io/terms-of-service/` | |
 | `logo` | square, 48 px or more | `./assets/logo.png` | |
 | `composerIcon` | square, 48 px or more | `./assets/logo.svg` | |
 | `brandColor` | | `#1b3a5c` | |
 
-The overview opens with the following description, also used for the portable manifest.
+The overview opens with the decision a marketer can explore using an existing workspace.
 
-> Lifesight is an agentic marketing measurement platform that combines MMM and Causal Attribution to measure incremental ROI, forecast outcomes and optimize budgets.
+> See what your marketing really earns and decide where your next advertising dollar should go.
+
+Eight examples in the overview illustrate questions about returns, budgeting, creative tactics, experiments and reporting. The three starter prompts remain separate. Google Ads, Meta Ads and TikTok Ads are examples of channels already represented in an authorized workspace. The plugin uses Lifesight data and leaves campaign management to the ad platforms.
 
 The subtitle is limited to 30 characters. The verified developer identity determines the directory byline.
 
@@ -77,8 +86,12 @@ entry present in the description; a valid semantic version in `plugin.json`.
 `keywords` in `plugin.json`, each also present in the description (the checker asserts it): marketing mix
 modeling, MMM, media mix modeling, incrementality, causal attribution, geo lift experiments, budget optimisation,
 budget optimization, budget reallocation, saturation, diminishing returns, ROAS, marginal ROI, marginal ROAS,
-attribution, marketing measurement, spend anomalies, data health. CG3.6 searches the directory for each and
-records the rank.
+attribution, marketing measurement, spend anomalies, data health, marketing analytics, marketing attribution,
+Google Ads, Meta Ads, TikTok Ads, incremental ROAS, marketing effectiveness, advertising spend,
+budget forecasting, creative performance and marketing performance.
+
+After publication, check directory results separately from conversational recommendations. Record the query,
+account context and whether the response includes a working Lifesight listing or Connect card.
 
 ## What the owner supplies at submission (CG3.4), not in this package
 
@@ -106,7 +119,7 @@ the harness's selection eval), the commerce declaration and the release notes; t
 - ~~The Claude side (`.mcp.json`, `server.json`) still names `https://mcp.lifesight.io/mcp`~~ **CLOSED,
   verified 2026-10-06:** `.mcp.json`, `mcp.json`, `server.json`'s `remotes` and the README's install
   section all name `https://ask.lifesight.io/mcp`. The old 1.0 host appears nowhere in this repository
-  except in this note. `server.json` DOES still say version 0.1.0 while the Claude manifest says 0.3.0 and the OpenAI package says 0.3.3
+  except in this note. `server.json` DOES still say version 0.1.0 while the Claude manifest says 0.3.0 and the OpenAI package says 0.3.4
   (the registry entry was published at 0.1.0) — that half of the finding stands, and it is the Claude
   listing build's change, not this one; the ChatGPT checker validates its own manifest independently.
 - Three skills quote member utterances and argument formats with figures ("Meta says 4x", "what if I cut 10%",

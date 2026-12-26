@@ -1,0 +1,3 @@
+interface:
+  display_name: "Budget Scenario Comparison"
+  short_description: "Compare forecast outcomes across alternative spending plans"

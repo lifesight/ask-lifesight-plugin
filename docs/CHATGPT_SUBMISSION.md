@@ -1,19 +1,20 @@
 # ChatGPT submission runbook
 
-The public package is prepared as version `0.3.3`. Draft setup, review submission and publication are
+The public package is prepared as version `0.3.4`. Draft setup, review submission and publication are
 separate milestones. Local checks cannot prove portal scan outcomes, reviewer access or production health.
 
 ## What is prepared
 
 The package contains a production MCP endpoint, thirteen workflow skills, branding, listing metadata,
 five positive and three negative case definitions, commerce disclosure and release notes. It preserves
-read, write and decide. Version 0.3.3 clears the previous US, GB, AU and NZ allowlist.
+read, write and decide. Version 0.3.4 retains global availability from 0.3.3 and updates the overview, starter prompts and skill display metadata.
 
 ## Update the existing public listing
 
 1. Build the draft ZIP below. In the Lifesight ChatGPT Production project, open the published Lifesight
    plugin and choose **Upload new version** or **Create draft from ZIP**. Keep the current version live.
-2. Confirm version 0.3.3, all thirteen skills and unrestricted country targeting. Check that the existing
+2. Confirm version 0.3.4 and unrestricted country targeting. Verify that all thirteen skills show readable
+   titles and summaries. Check the budget, incrementality and saturation prompts. Check that the existing
    recording and reviewer details are available for review and supply them in the portal if required.
    The MCP endpoint and OAuth settings are unchanged. No MCP update is needed for this release.
 3. Complete the package review and publish the approved version. Check the existing direct link and

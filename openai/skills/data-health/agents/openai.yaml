@@ -1,0 +1,3 @@
+interface:
+  display_name: "Marketing Data Health"
+  short_description: "Find stale data, missing sources and failed syncs"

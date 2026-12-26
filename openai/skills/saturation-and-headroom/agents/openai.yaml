@@ -1,0 +1,3 @@
+interface:
+  display_name: "Channel Saturation & Scaling"
+  short_description: "See where returns diminish on channel response curves"
