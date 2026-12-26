@@ -1,13 +1,13 @@
 ---
 name: budget-reallocation
-description: "Reallocates a stated budget across channels with the MMM optimiser, explains the moves from the response curves, runs what-ifs on one channel and finds the smallest budget that reaches a target. Use for 'how should I split my budget', 'reallocate', 'optimise my spend', 'what if I put 20% more into Google', 'what budget hits my revenue goal', 'cut 10% and keep revenue'. Not for comparing several budgets side by side (scenario-planning)."
+description: "Splits a stated budget across channels with the MMM optimiser and forecasts what it returns, explains the moves from the response curves, runs what-ifs on one channel and finds the smallest budget that reaches a target. Use for 'how should I split my budget', 'forecast revenue for next quarter's budget', 'reallocate', 'optimise my spend', 'what if I put 20% more into Google', 'what budget hits my revenue goal', 'cut 10% and keep revenue'. Not for comparing several budgets side by side (scenario-planning)."
 ---
 # Budget reallocation
 
 Plan a budget forward from the model's response curves: one solve, explained, and kept only if the member asks.
 
 ## When to use
-"How should I split X across channels", "reallocate to maximise return", "what if I cut 10%", "what if Google gets 20% more", "what budget do I need to reach my goal".
+"How should I split X across channels", "reallocate to maximise return", "what if I cut 10%", "what if Google gets 20% more", "what budget do I need to reach my goal", "what revenue should we expect from next quarter's budget".
 
 ## How
 1. `get_workspace_context` if not called this session: the champion model, its KPI (revenue or a count such as leads), its currency and data window. Several champions: ask which model, naming each by its KPI.
@@ -19,6 +19,7 @@ Plan a budget forward from the model's response curves: one solve, explained, an
 4. `start_budget_optimisation` with `model_id`, `mode` `maximise`, the inputs above and `sections` `allocation` and `forecast` (add `pacing` or `worksheet` only when asked how to phase it: one solve serves every section). Never pass dates: the plan window is derived from the horizon and the model's own data end.
    - A target ("what do I need to hit X") is `mode` `target_kpi` with `target_kpi_value` as the member stated it (references/what-ifs-and-targets.md).
    - A what-if on one channel is `constraint_type` `Custom` with that channel pinned (references/what-ifs-and-targets.md).
+   - The forecast belongs to the split the solve returns. If the member's media plan fixes its own channel amounts, say where the split differs from theirs.
 5. A `needs_input` warning lists the questions still open: put them to the member with their options, run nothing until they answer.
 6. A handle comes back when the solve runs long (`data.status` `running`): read `get_budget_optimisation` with that `handle` after `poll_after_s` seconds, until `completed`. One solve runs at a time on a connection; never start a second meanwhile.
 7. `get_channel_saturation_curves` for the two channels the plan moves most, with `response_format` `detailed`: the curve explains why spend moves to one and away from the other.

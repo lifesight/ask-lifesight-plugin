@@ -1,6 +1,6 @@
 ---
 name: attribution-reconciliation
-description: "Reconciles the four ways Lifesight measures one channel (the MMM model, the causal read, the ad platform's own reporting, the last lift test), says which to plan on and what would settle the gap, and drills into incremental versus platform-reported results by campaign or ad. Use when the member says these numbers disagree, asks whether the platform's ROAS is real, what a channel really returns, or what was truly incremental. Not for what the model says a channel drove on its own (weekly-performance-readout)."
+description: "Shows which channels and campaigns were truly incremental against what the ad platforms report, and reconciles the four ways Lifesight measures one channel (the MMM model, the causal read, the platform's own reporting, the last lift test): which to plan on and what would settle the gap. Use for 'which channels actually drive incremental sales', 'is the platform's ROAS real', 'these numbers disagree', or what a channel really returns. Not for what the model says each channel drove last week (weekly-performance-readout)."
 ---
 # Attribution reconciliation
 
@@ -8,11 +8,15 @@ Four numbers for one channel, read side by side, never averaged. Then, if asked,
 
 ## When to use
 "Meta says 4x, the model says 2x", "is the platform's ROAS real", "what is the real return of Google",
-"which campaigns were actually incremental", "are we over-crediting search".
+"which campaigns were actually incremental", "which channels actually drive incremental sales", "are we over-crediting search".
 
 ## How
 1. `get_workspace_context`: the channel names as the workspace spells them, the promoted plan's model, the
    KPI (revenue or a count such as conversions) and the currency.
+   If the question covers every channel rather than one, start with `get_attribution_report` for the member's
+   window (or the last 90 days, disclosed), with `level` `ACCOUNT` and `analyses` `incrementality` and
+   `performance`. Then run step 2 only for a channel whose platform-reported and incremental figures are far
+   apart, or one that report does not list.
 2. `compare_channel_measurements` with `channel` (the workspace's spelling). Leave `model_id` blank for the
    promoted plan's model; give `start_date` and `end_date` only if the member named a window (both, or
    neither: the default is the last 90 days). This one call IS the analysis: it returns the `methods` (the
@@ -55,7 +59,7 @@ is nothing to plot it against, so skip the dot plot. Then:
    separate panels, never one axis.
 2. Two to four sentences: which to plan on and why (from `plan_on`), how far apart the others sit, and
    what would settle it (from `settles`: a lift test on the channel, a calibration on the test that ran).
-3. If step 3 ran: incremental against platform-reported side by side per campaign (paired horizontal
+3. If the attribution report ran: incremental against platform-reported side by side per channel or campaign (paired horizontal
    bars, ranked by incremental), the level and window in the title. Pacing as a diverging bar per campaign
    (under-pacing one side, over-pacing the other), naming the campaigns at either end.
 
