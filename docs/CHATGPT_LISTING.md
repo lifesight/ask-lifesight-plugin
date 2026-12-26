@@ -83,10 +83,10 @@ entry present in the description; a valid semantic version in `plugin.json`.
 
 ## The search terms (for CG3.6's post-listing search check)
 
-`keywords` in `plugin.json`, each also present in the description (the checker asserts it): marketing mix
-modeling, MMM, media mix modeling, incrementality, causal attribution, geo lift experiments, budget optimisation,
-budget optimization, budget reallocation, saturation, diminishing returns, ROAS, marginal ROI, marginal ROAS,
-attribution, marketing measurement, spend anomalies, data health, marketing analytics, marketing attribution,
+Keep at most 25 keywords in `plugin.json`. Each term must also appear in the overview.
+The current list includes marketing mix modeling, MMM, incrementality, causal attribution, geo lift experiments,
+budget optimization, budget reallocation, saturation, diminishing returns, ROAS, marginal ROAS,
+marketing measurement, spend anomalies, data health, marketing analytics, marketing attribution,
 Google Ads, Meta Ads, TikTok Ads, incremental ROAS, marketing effectiveness, advertising spend,
 budget forecasting, creative performance and marketing performance.
 

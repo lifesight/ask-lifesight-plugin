@@ -84,6 +84,13 @@ class PreflightTests(unittest.TestCase):
         self.assertIn("Forecasts are model estimates", overview)
         self.assertIn("never moves money or changes campaigns or budgets on ad platforms", overview)
 
+    def test_keyword_limit_in_source_and_archive(self):
+        for count in (25, 26):
+            with self.subTest(count=count):
+                self.update_manifest(lambda m: m.update(keywords=[f"term {i}" for i in range(count)]))
+                for errors in (preflight.check_source(self.root), preflight.check_zip(self.archive())):
+                    self.assertEqual(errors, [] if count == 25 else ["keywords: expected a list of at most 25 terms"])
+
     def test_skill_display_metadata_required_in_source_and_archive(self):
         folder = self.root / "openai/skills"
         agent = folder / "budget-reallocation/agents/openai.yaml"
