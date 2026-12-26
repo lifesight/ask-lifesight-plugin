@@ -1,40 +1,59 @@
 # Ask Lifesight for Claude and ChatGPT
 
-Lifesight's marketing measurement inside Claude: marketing mix models (MMM), causal attribution,
-geo-lift experiments, budget optimisation and saved plans, data-source health, spend anomalies,
-creative performance and the member's cue cards, over the Ask Lifesight MCP
-server, plus the workflows members run most as skills.
+Use [Lifesight MCP](https://docs.lifesight.io/docs/lifesight-mcp) to explore marketing mix models
+(MMM), causal attribution, geo experiments, budgets, data health and creative performance.
+Your assistant interprets the results that Lifesight returns for your workspace. Check the
+model, coverage dates, units, currency and warnings before acting on a forecast or estimate.
 
-Every figure comes from the Lifesight platform, with its unit, currency, model and window
-stated beside it. The server computes the compares, shares and totals; the client quotes them.
-Figures are sourced from tool results; model forecasts and optimisation results are estimates, not guaranteed outcomes.
+| Connect your workspace | Setup instructions |
+| --- | --- |
+| **[Connect Lifesight in ChatGPT][chatgpt]** | [ChatGPT setup guide](https://docs.lifesight.io/docs/setup-guide-chatgpt) |
+| **[Add Lifesight to Claude][claude]** | [Claude setup guide](https://docs.lifesight.io/docs/lifesight-connector-claude) |
+
+[chatgpt]: https://chatgpt.com/plugins/plugin_asdk_app_6b28cc0eb5e881919f1018edb5ed4c73
+[claude]: https://claude.com/marketplace/plugins/lifesight
+
+[Try example prompts](https://docs.lifesight.io/docs/mcp-prompt-library)
 
 ## ChatGPT
 
-The same package is a ChatGPT plugin: `plugin.json` (the open agent-plugins manifest with OpenAI's
+Open [Lifesight in ChatGPT][chatgpt] and select **Connect**.
+You can also find Lifesight under **Plugins** in ChatGPT.
+Sign in to Lifesight, choose an active workspace you belong to and review the requested access.
+Then ask “Which Lifesight workspace am I in, and what dates does my model cover?”
+Your workspace administrator must allow ChatGPT. A connection does not create a trial.
+
+Eligible workspaces can display interactive results. If a chart is unavailable, ask for the
+returned figures in a table. The plugin uses a defined set of workspace tools. For methodology
+and documentation, visit the [Help Center](https://docs.lifesight.io/).
+
+### Building the plugin for review
+
+The ChatGPT plugin ZIP contains `plugin.json` (the open agent-plugins manifest with OpenAI's
 `extensions.com.openai.interface` block), `mcp.json` (the server at `https://ask.lifesight.io/mcp`), the
-twelve skills and the brand assets. `uv run --no-project --with jsonschema --with pyyaml python -I scripts/build_openai_zip.py --draft`
-runs local package and ZIP checks and writes `dist/ask-lifesight-chatgpt.zip` for the Plugins dashboard;
+thirteen skills with their references and the brand assets. `uv run --no-project --with jsonschema --with pyyaml --with pillow python -I scripts/build_openai_zip.py --draft`
+runs local package and ZIP checks and writes `dist/ask-lifesight-chatgpt.zip` for the Plugins dashboard.
 Publisher listing notes and submission procedures are maintained internally.
 
-## Install
+## Install in Claude
 
-In Claude Code:
+Open [Lifesight in the Claude marketplace][claude] and select **Add to Claude**.
+Follow the prompts to sign in to Lifesight, choose a workspace and review the requested access.
+
+For Claude Code, run the following commands.
 
 ```
 /plugin marketplace add lifesight/ask-lifesight-plugin
 /plugin install ask-lifesight@lifesight
 ```
 
-The first call opens the Lifesight console login page in your browser; sign in as usual (SSO and
-MFA as in the product) and you come back connected, with every workspace you hold attached. No
-key to handle.
+On the first call, sign in to Lifesight in your browser and review the permissions.
+Workspace membership and administrator settings determine what the connection can access.
 
-In chat (claude.ai and Claude Desktop) and in Cowork, add the plugin, then connect the server
-`https://ask.lifesight.io/mcp` from the plugin's Connectors tab. The skills below work in chat,
-Cowork and Claude Code alike. The connector also serves eleven of these workflows as MCP
-prompts. Anomaly triage is available as a plugin skill; it is not currently exposed as an MCP
-prompt in this restricted profile.
+If you installed the plugin in Claude chat or Cowork and still need to connect, open the
+plugin's **Connectors** tab and connect to `https://ask.lifesight.io/mcp`.
+The skills below work in chat, Cowork and Claude Code. If you use only the connector,
+the available MCP prompts depend on the server configuration and your client.
 
 | | Skills | House-style hook | Connector |
 |---|---|---|---|
@@ -48,14 +67,13 @@ the same page.
 
 ## Try it
 
-Three prompts that use the connector end to end, each answered from your own workspace's data
-with the platform read it came from named beside every figure:
+Start with your active workspace. Comparisons depend on the model, dates and sources available.
 
 | Ask | What happens |
 |---|---|
-| "Which channels are saturating and where is the headroom?" | `get_workspace_context`, then `get_channel_saturation_curves` on the champion model: marginal ROI, saturation level and headroom per channel |
-| "Optimise my Q4 budget at 5M and compare it with what is promoted" | `start_budget_optimisation` (inline or a handle you read back), then `compare_budget_scenarios` against the promoted plan |
-| "Are my geo experiments agreeing with the model for paid social?" | `compare_channel_measurements`: the model's return, the causal read's, the ad platform's own and the last lift test's, side by side |
+| “Show the response curve for [channel] and flag scale caveats.” | `get_channel_saturation_curves` returns available curve data and operating points. |
+| “Optimise [amount and currency] for a quarter with Moderate constraints. Compare with the current allocation.” | `start_budget_optimisation` returns a result or a handle to check. Confirm dates and assumptions before comparing. |
+| “Does the lift evidence agree with the model for paid social?” | `compare_channel_measurements` compares available measurements and identifies gaps. |
 
 ## What it can do
 
@@ -73,63 +91,67 @@ the champion models with their KPI, currency and data window, the promoted plan,
 | How to split a budget, what a scenario would return | `start_budget_optimisation`, `get_budget_optimisation`, `compare_budget_scenarios` |
 | What plans exist and what the promoted one proposes | `get_saved_plans`, `get_current_budget_allocation` |
 | Save a plan by name (scope `lifesight.write`) | `save_budget_plan` |
-| Make a plan the workspace's default, with your approval in the product (scope `lifesight.decide`) | `request_plan_promotion`, `get_approval_status` |
+| Request a new proposal for the workspace default and check execution after approval (scope `lifesight.decide` for the request) | `request_plan_promotion`, `get_approval_status` |
 | Is the data fresh, what looks odd in spend | `get_data_source_health`, `detect_spend_anomalies` |
-| Which MMM models are available | `list_mmm_models` |
-| Which creative tactics a model measures and the creative data returned for it | `get_creative_performance` |
-| What needs attention in the workspace | `get_cue_cards` |
-| Record feedback on an existing product answer you own | `send_feedback` |
 | Which figures in a draft the tool results actually produced | `check_figures` |
+| How creatives perform by tactic and asset type, as the model judges them | `get_creative_performance` |
+| What the product already flags for this workspace | `get_cue_cards` |
 
-The connector exposes 22 tools. The profile-scoped reference is [docs/TOOLS.md](docs/TOOLS.md);
-accepted arguments come from the connected server's advertised schema. Backend investigations,
-model-backed ads queries, semantic product-documentation search and Jira support operations
-are not available through this connection. For help, use [Lifesight support](https://support.lifesight.io/en/).
+The [generated tool reference](docs/TOOLS.md) describes the shared catalog. ChatGPT has its
+own consent descriptions, annotations and response fields. Use the tool definitions shown
+by the connected client for its exact contract.
 
 ## Skills
 
-Twelve workflows, one skill each, loaded when the question matches: weekly performance
+Thirteen workflows, one skill each, loaded when the question matches: weekly performance
 readout, budget reallocation, scenario planning, model health check, saturation and headroom,
 attribution reconciliation, experiment readout, experiment roadmap, anomaly triage, board
-briefing, P&L translation, data health. Each names the tools in order, the output shape and what
-Claude refuses to do (invent a budget, average two measurements, call a one-week change a trend).
+briefing, P&L translation, data health, creative performance. Each names the tools in order, the
+output shape, how to draw the result and what Claude refuses to do (invent a budget, average two
+measurements, call a one-week change a trend), with the deeper method in `references/` files
+Claude reads only when a step needs them.
+
+Claude reads the shared skills and references under `skills/`. The listed Claude connector
+uses the server configured at `https://ask.lifesight.io/mcp`. Its server-side playbooks
+depend on the deployment configuration and client support. The ChatGPT plugin ZIP includes
+all thirteen skills and twenty references even when server playbook discovery is disabled.
+The build overlays the manifests and references under `openai/skills/` at their matching
+archive paths. Every packaged skill inherits the shared drawing section and the ChatGPT
+rendering instructions in [openai/visuals.md](openai/visuals.md). The build leaves Claude's
+files, hooks, OAuth negotiation and version alone.
 
 ## House style
 
 The plugin loads a short house style into every Claude Code and Cowork session
 ([guidance/house-style.md](guidance/house-style.md), through a `SessionStart` hook): draw a chart
-wherever a result has a shape, ask the tools for `detailed` results so there is something to draw,
-and the chart each kind of question gets (saturation questions always get the response curve with
-its inflection point, operating point and cap marked). Charts plot only what the results carry,
-labelled with the values as returned. It applies only to answers that use Ask Lifesight, and your
+wherever a result has a shape, open a plan, scenario or comparison with a summary card (the
+finding, three or four figures as tiles, the action and the caveat), ask the tools for `detailed`
+results so there is something to draw, and the chart each kind of question gets (saturation
+questions always get the response curve with its inflection point, operating point, optimum and
+cap marked and the headroom shaded). Charts plot only what the results carry, labelled with the
+values as returned and named in your words, never by a field name. The server's results also
+carry a `draw` line naming the chart for that result, so clients without the hook still get the
+instruction where it applies. It applies only to answers that use Ask Lifesight, and your
 own instructions win over it.
 
 In chat (claude.ai and Claude Desktop) plugin hooks are ignored, so the house style does not
 load there; the skills still do. To get the house style in chat, paste the same file into a
 Project's instructions or your profile preferences.
 
-## Scopes and changes in Lifesight
+## Saving and promoting budget plans
 
-Six tools can change state. The scope name is not a promise that a call has no side effects:
-
-| Tool | Required scope | Effect |
-|---|---|---|
-| `switch_workspace` | `lifesight.read` | Changes the connection's active workspace |
-| `send_feedback` | `lifesight.read` | Stores feedback on an existing product answer you own |
-| `start_budget_optimisation` | `lifesight.read` | Creates scratch scenarios and can retire superseded scratch rows |
-| `compare_budget_scenarios` | `lifesight.read` | Runs scenario work with scratch-state changes |
-| `save_budget_plan` | `lifesight.write` | Saves a plan under the supplied name |
-| `request_plan_promotion` | `lifesight.decide` | Requests a workspace-default change that needs human approval in Lifesight |
-
-- `save_budget_plan` saves an optimised plan under a name you give; it appears in the console
-  under your name. It does not change what the workspace plans against.
-- `request_plan_promotion` never promotes. It optimises, then pauses; you approve or reject it
-  in the Lifesight product (the request shows in your Mia conversation list as "Claude
-  connection"), and `get_approval_status` reads the decision. Promotion sets the workspace's
-  default plan, the one the team plans against. It is not a financial transaction: no money
-  moves, no payment runs, no ad-platform spend changes.
-- A connection holds `lifesight.read` unless a workspace admin grants `lifesight.write` or `lifesight.decide` to
-  it. A scope the connection does not hold is refused, and Claude says so.
+- With Read (`lifesight.read`), `switch_workspace` changes the active workspace for later
+  calls and `send_feedback` records feedback on an existing Ask Lifesight answer you own.
+- With Read, `start_budget_optimisation` and `compare_budget_scenarios` can create temporary
+  scenarios and remove superseded ones in the same thread. Some tools also store chart previews.
+- With Write, `save_budget_plan` saves a named plan visible to workspace members. It reuses
+  a matching reviewed allocation or optimises again. The workspace default stays unchanged.
+- With Decide, `request_plan_promotion` runs a fresh optimisation. Review this separate
+  proposal in Lifesight because the allocation can differ from the saved plan. Approval starts
+  execution. Check `get_approval_status` for `execution_status=applied` and verify the current
+  default. No ad-platform budgets, campaigns or payments are changed.
+- Workspace policy and user consent both apply. If ChatGPT requests more access, review
+  the permissions before continuing. An administrator can restrict either action.
 
 ## Limits
 
@@ -156,38 +178,36 @@ Six tools can change state. The scope name is not a promise that a call has no s
 
 ## Privacy
 
-Calls run as you in a workspace you hold. Tool execution can record inputs and results on your
-Lifesight thread; some operations use existing records without adding their full inputs/results.
-Feedback is stored against the relevant answer. Draft text sent for figure checking is processed
-against recorded results without being added to the thread by that operation. The audit record
-uses an input digest rather than the raw inputs. The server uses a short-lived platform credential
-for your identity rather than forwarding your connector token.
+Lifesight checks your access for each workspace request. Tool activity can produce audit
+records, saved results and chart previews. Audit records are not a transcript of your chat.
+Only share the details needed for the analysis.
 
-Connector threads and audit records are retained for two years. Disconnecting revokes the
-connection's access but does not delete existing Lifesight records, or anything Claude has
-already received. For access or deletion requests, write to privacy@lifesight.io. Lifesight's
-privacy policy: https://lifesight.io/privacy-policy/.
+The [Privacy Policy](https://lifesight.io/privacy-policy/) sets a two-year retention period
+for stored connector threads and audit records. Lifesight processes figure-check drafts and
+draft-containing responses transiently. The call audit retains metadata and an argument digest.
+Disconnecting stops future access without deleting existing records or results already
+shared with your assistant provider. For access or deletion requests, contact
+[privacy@lifesight.io](mailto:privacy@lifesight.io).
 
 ## Disable, uninstall and disconnect
 
-Disable or remove the plugin through your client's plugin controls. In Claude Code, use
-`claude plugin disable ask-lifesight@lifesight` or
-`claude plugin uninstall ask-lifesight@lifesight`.
-Disabling or removing the plugin does not revoke a separately connected assistant's access.
-To revoke that access, disconnect the client in Lifesight Settings, Claude & MCP.
-Disconnecting does not delete historical records or information already received by the assistant.
+Use your assistant's plugin controls to disable or remove the plugin. In Claude Code, run
+`claude plugin disable ask-lifesight@lifesight` or `claude plugin uninstall ask-lifesight@lifesight`.
+A separately authorized connection can remain active after removal. To revoke its access,
+open **Settings → Claude & MCP** in Lifesight and disconnect the relevant client.
 
 ## Changelog
 
-- 0.2.2 (unreleased): align public capability claims and the reference with the restricted
-  22-tool profile; distinguish twelve plugin skills from eleven remote prompts; disclose all
-  six state-changing tools; clarify storage and disconnect behavior; correct the
-  Claude terms link to the confirmed service-terms URL; keep publisher listing notes and submission procedures out of the public package.
-  Tool parameter blocks are retained from the previous public reference;
-  no connector runtime, endpoint, OAuth, skill or hook changes are included.
-- 0.2.1: README platform/retention clarification, directory metadata and experiment-readout
-  uncertainty wording present in the 24 October public source.
-- 0.2.0 (earlier development): the house style, loaded at session start; the saturation skill draws the
-  response curve from `detailed` results; the earlier development catalogue.
-- 0.1.0 (2026-09-18): initial development package for the parallel window,
+- 0.3.0 (unreleased): the skills re-exported from the server's playbooks: thirteen (creative
+  performance added), each with `references/` for the deeper method and the shared drawing rules
+  (a summary card first, headroom shaded on the response curve, one unit per axis, a log scale
+  across orders of magnitude, labels in the member's words); marginal return read as a cost per
+  outcome on count KPIs such as leads; model fit graded against the fit-health bands. The house
+  style aligned with the same rules. `docs/TOOLS.md` regenerated from the production surface
+  (22 tools); the README no longer lists tools that surface does not serve.
+- 0.2.1: the ChatGPT package: seven skill descriptions containing colons quoted, the stale
+  read-only review wording removed, model forecasts described as estimates.
+- 0.2.0: the house style, loaded at session start; the saturation skill draws the
+  response curve from `detailed` results; the investigation tools under their current names.
+- 0.1.0 (2026-09-18): first release for the parallel window: 28 tools, 12 skills and prompts,
   OAuth through the console login, personal access tokens.

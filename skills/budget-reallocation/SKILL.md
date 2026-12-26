@@ -1,26 +1,62 @@
 ---
 name: budget-reallocation
-description: Reallocate a stated budget across channels with the MMM optimiser and explain the moves from the response curves. Use for 'how should I split', 'reallocate', 'optimise my budget'.
+description: "Splits a stated budget across channels with the MMM optimiser and forecasts what it returns, explains the moves from the response curves, runs what-ifs on one channel and finds the smallest budget that reaches a target. Use for 'how should I split my budget', 'forecast revenue for next quarter's budget', 'reallocate', 'optimise my spend', 'what if I put 20% more into Google', 'what budget hits my revenue goal', 'cut 10% and keep revenue'. Not for comparing several budgets side by side (scenario-planning)."
 ---
 # Budget reallocation
 
+Plan a budget forward from the model's response curves: one solve, explained, and kept only if the member asks.
+
 ## When to use
-"How should I split X across channels", "reallocate my budget to maximise return", "what if I cut 10%".
+"How should I split X across channels", "reallocate to maximise return", "what if I cut 10%", "what if Google gets 20% more", "what budget do I need to reach my goal", "what revenue should we expect from next quarter's budget".
 
 ## How
-1. `get_workspace_context`, then `get_current_budget_allocation` for today's split: every constraint band is a multiple of what a channel spends today, so the current split is the anchor of everything that follows.
-2. `start_budget_optimisation` with `mode` `maximise`. `total_budget` exactly as the member stated it, as text: a figure ("500000") or an expression on today's spend ("current -10%"); blank reallocates what they spend today (say so). `time_period` as stated (blank = a quarter, disclosed). `constraint_type` as stated (blank = Moderate, disclosed): Current keeps channels where they are, Conservative, Moderate and Aggressive widen the bands, Custom takes `channel_overrides` the member named. `sections` `allocation` and `forecast`. Never pass dates: the plan window is derived from the horizon and the model's own data.
-3. If the result is a handle (`data.status` `running`), read `get_budget_optimisation` every `poll_after_s` seconds until `completed`. One solve runs at a time on a connection.
-4. `get_channel_saturation_curves` for the two channels the plan moves most: headroom and marginal ROI explain the move.
-
-## What-ifs
-"What if I increase Google by 20%" is an ordinary optimisation with one channel pinned: `constraint_type` `Custom` and `channel_overrides` with `min_spend` and `max_spend` both at the target figure. Take the channel's current spend from `get_current_budget_allocation` and pass the figure the member wants; never do the percentage yourself. A floor with no ceiling is not a pin.
+1. `get_workspace_context` if not called this session: the champion model, its KPI (revenue or a count such as leads), its currency and data window. Several champions: ask which model, naming each by its KPI.
+2. `get_current_budget_allocation` for that `model_id`: what each channel spends today. Every constraint band is a multiple of today's spend, so this split anchors everything after it. Quote it when the member has to choose bounds.
+3. Settle the three inputs, and ask for all missing ones in ONE reply:
+   - Budget: the figure exactly as the member said it, as text. A change on today's spend is an expression ("current -10%", "current +20%"); never work the figure out yourself. No figure named means reallocate today's spend: leave `total_budget` blank and say so.
+   - Horizon: `time_period` as stated; blank takes a quarter, disclosed in the result.
+   - Bounds: `constraint_type` as stated; blank takes Moderate, disclosed. Custom needs `channel_overrides` for the channels the member named (references/constraint-types.md).
+4. `start_budget_optimisation` with `model_id`, `mode` `maximise`, the inputs above and `sections` `allocation` and `forecast` (add `pacing` or `worksheet` only when asked how to phase it: one solve serves every section). Never pass dates: the plan window is derived from the horizon and the model's own data end.
+   - A target ("what do I need to hit X") is `mode` `target_kpi` with `target_kpi_value` as the member stated it (references/what-ifs-and-targets.md).
+   - A what-if on one channel is `constraint_type` `Custom` with that channel pinned (references/what-ifs-and-targets.md).
+   - The forecast belongs to the split the solve returns. If the member's media plan fixes its own channel amounts, say where the split differs from theirs.
+5. A `needs_input` warning lists the questions still open: put them to the member with their options, run nothing until they answer.
+6. A handle comes back when the solve runs long (`data.status` `running`): read `get_budget_optimisation` with that `handle` after `poll_after_s` seconds, until `completed`. One solve runs at a time on a connection; never start a second meanwhile.
+7. `get_channel_saturation_curves` for the two channels the plan moves most, with `response_format` `detailed`: the curve explains why spend moves to one and away from the other.
+8. Draft the report (references/plan-report.md), then `check_figures` with the draft before you show it.
+9. Only if the member asks: `save_budget_plan` under the name they give (needs the `lifesight.write` scope), or the promotion path in references/saving-and-promotion.md.
 
 ## Output
-A table of channels with current spend, optimised spend and the delta as the result gives them; the forecast outcome; two sentences on why the top moves make sense from the curves. Say what was held and what moved. The scratch scenario is not a saved plan: offer `save_budget_plan` under a name the member gives (needs the `lifesight.write` scope).
+1. **The summary card** (see How to draw): the outcome change in the model's KPI and the efficiency (ROAS on a revenue model, CPA on a count model) as tiles, as returned, the move that decides it, and the main caveat.
+2. Chart: current against optimised spend per channel as paired horizontal bars, channels named as the console names them, sorted by the size of the move; or a diverging bar of the delta per channel (gains right, cuts left). Caption: the model, the horizon, the constraint type, the currency.
+3. The full table: every channel with current spend, optimised spend, delta and delta percent, marginal ROI, and the optimiser's saturation level and headroom as returned (its own measure, not the curve's spend to the optimum); N/A where the result has no figure.
+4. The why: two or three sentences per largest move, from the curves (a channel past its inflection point gives up spend to one still short of its optimum). Draw the two curves you read with `get_channel_saturation_curves` (detailed), with the operating point and the inflection point marked.
+5. What was held and what moved, every default the result says it took, and the result's own budget note when the budget could not be placed.
+6. The forecast as a headline tile, when the section was asked for.
+7. Close with the next steps the member can take: save it, compare budgets (scenario-planning), see how to phase it.
 
 ## Refuse
-Inventing a budget, a horizon or a constraint the member did not state; promising an outcome the forecast section did not carry; a budget far from today's spend without saying first that the bands may not place it.
+- Inventing a budget, horizon, constraint or bound the member did not state.
+- Computing a budget, a bound or a spend from a percentage yourself: expressions and multipliers exist for that.
+- Promising an outcome the forecast section did not carry.
+- Running a budget far from today's spend without first saying the bands may not place it.
+- Calling a scratch result a saved plan, or a saved plan the workspace default.
+
+## Go deeper
+- references/constraint-types.md: what each constraint type does, the zero-spend lock, Custom bounds. Read when the member asks what a type means, chooses Custom, or names a bound.
+- references/what-ifs-and-targets.md: pinning one channel, and the target mode with its outcomes. Read for any "what if" or "what budget do I need".
+- references/plan-report.md: which figures the result carries, KPI and channel naming, the N/A rules. Read before writing the report.
+- references/saving-and-promotion.md: saving, promoting through the member's approval, reading the decision. Read when the member asks to keep, share, apply or promote a plan.
+
+## How to draw
+
+- Show, then tell. Draw a result with a shape whether or not the member asked: one chart per point, titled with the finding, with two or three sentences around it. A result's `draw` line names the chart. A single figure or a status is a tile or a table, not a chart. Use an artifact where the host makes them.
+- Open a plan, scenario, forecast or comparison answer with a summary card: the finding in one line, three or four returned figures as tiles with unit and window, the action, and the main caveat.
+- Ask for the detailed response format only on the call whose result you will chart.
+- Draw from the result's points or an embedded Lifesight artifact's data. Where they disagree on a unit, follow `provenance` and say so.
+- Plot only returned points, labelled exactly as returned with unit and currency, named in the member's words and never by a field name. Never interpolate, extrapolate or label a spot between two points. No generated images: no check can read their figures.
+- One unit per axis. A ROAS is a multiplier with no currency; a CPA is per outcome, lower is better. Across orders of magnitude, use a log scale or a panel each, and say which.
+- Caption every chart with the model, the window and the tool; `check_figures` covers a chart's figures too. If data is missing, show a table and say what is missing.
 
 ## Rules that hold for every step
 

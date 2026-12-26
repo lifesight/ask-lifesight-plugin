@@ -1,0 +1,3 @@
+interface:
+  display_name: "Incrementality Test Results"
+  short_description: "Review measured lift and uncertainty for each test group"

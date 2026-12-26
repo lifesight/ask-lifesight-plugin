@@ -1,24 +1,79 @@
 ---
 name: anomaly-triage
-description: Triage recent spend anomalies using source health and the returned measurements, distinguishing data gaps from observed changes without inventing a cause. Use for 'what is this spike', 'anything odd in spend'.
+description: "Triages what looks off in paid media over the last days: spend that spiked, dropped or stopped, ROAS or CTR that moved, revenue off its run rate, per ad platform and campaign. Separates data gaps from real changes and never invents a cause. Use when the member asks what this spike is, whether anything stopped spending, why ROAS dropped on Meta, or if anything looks odd this week. Not for a broken connector on its own (data-health)."
 ---
 # Anomaly triage
 
+Freshness first, then the findings worst first, then what to check. Explain what the figures show
+together; never diagnose a cause the data does not carry.
+
 ## When to use
-"Anything odd in spend this week", "why did TikTok spike", "is this a data problem".
+"Anything odd in spend this week", "why did TikTok spike", "did any campaign stop spending", "why did
+Meta's ROAS drop", "is this a data problem".
 
 ## How
-1. `detect_spend_anomalies` with `window_days` as the member said (blank = the tool's default).
-2. `get_data_source_health`: report stale or failing sources as data-quality caveats before interpreting their anomalies. Source health alone does not establish an anomaly's cause or prove that a change is real.
-3. State each anomaly's source, comparison window and figures as returned. If there are no anomalies, say so; do not search for a change the result did not show.
-4. If the question needs corroboration and the anomaly supplies concrete matching dates, use `get_attribution_report` with that `start_date` and `end_date` for the relevant performance or pacing read. Distinguish incremental measurements from platform-reported figures. Missing coverage is a limit, not corroboration; do not substitute a model's different window or guess missing dates.
-5. Raw ad/campaign drill-down and a backend investigation are unavailable through this connection. If the bounded reads cannot explain the change, say what remains unknown and suggest the specific source or campaign to inspect in the Lifesight console. Do not invent a replacement tool or retry a no-data request unchanged.
+1. `detect_spend_anomalies` with `window_days` as the member said ("this week" is the default 7; "the last
+   two weeks" is 14; the tool takes 1 to 30). Pass `source` only when the member names one platform, as
+   the mart keys it (facebook_ads, google_ads); blank scans every source. Use `response_format` `detailed`
+   when you will chart or the member wants every finding (concise caps the list).
+2. Read `sources` before any finding. A source marked `stale` has not landed data recently: say so, name
+   its last day as returned, and treat it as a pipeline matter, not a campaign anomaly. The scan anchors
+   each source on its own latest day, so a stale source's findings describe the period before it went
+   quiet.
+3. `get_data_source_health` for any stale source, or any source whose finding looks like a gap (spend that
+   went silent): its health and last sync turn "spend stopped" into "data stopped" or rule that out.
+   Health alone never proves a change is real or explains it.
+4. Report the `findings` worst first, as the tool orders them. For each: the kind, the source and (for
+   campaign rows) the campaign, the window value against the baseline value, and `change_pct`, labelled by
+   their `basis` (see Output). Spend findings carry a `z_score`. Say how many were found
+   (`total_findings`) and how many are shown, and how many entities were judged (`entities_judged`).
+5. Name the thresholds from the result's `rules`, never from memory.
+6. If the member wants corroboration and a finding gives concrete dates: `get_attribution_report` with
+   `start_date` and `end_date` over that window and `analyses` `performance` and `pacing` at `level`
+   `CAMPAIGNS`. Keep incremental and platform-reported figures apart. Missing coverage is a limit, not
+   corroboration.
+7. `get_cue_cards`: point to an anomaly card the product already raised rather than repeating it.
+
+## Reading it
+- `basis` says what the two values are: `daily_mean` (spend: mean spend per day in the window and in the
+  baseline), `window_total` (revenue: the window's total against the baseline's daily mean times the
+  window's days, a run rate), `ratio` (ROAS and CTR over each whole period). Never call a window total a
+  daily figure.
+- A campaign that spent through the baseline and has no rows in the window went silent: that is a finding,
+  and the first question is whether the source is stale.
+- Read pairs together: a spend drop with a stable ROAS reads differently from a spend drop with a ROAS
+  drop. Say what the two show; offer causes (a paused campaign, a budget change, a tracking break) as
+  things to check in the console, never as findings.
+- No findings: nothing crossed the rules over the window. Say so, and still report the sources' freshness.
 
 ## Output
-Two lists when applicable. **Data issues or gaps**: the source, since when if returned, and what the health read establishes. **Observed changes**: the source, figure and window from the anomaly result, any matching corroboration, and what remains unexplained. Then one concrete next check per observed change. If all sources are healthy or no anomaly is detected, state that result directly.
+1. **Data issues**: a status table, one row per source with its last day and whether it is stale, a
+   status colour per row. Open with it.
+2. **Observed changes**: a diverging bar of `change_pct` per finding, worst first, labelled with source,
+   campaign and metric; beside it a table of window value against baseline value with the basis. The scan
+   returns window and baseline values, not a daily series: draw what it returns, never a day-by-day line
+   you would have to invent.
+3. **Next checks**: one concrete check per observed change (which campaign or source to open in the
+   Lifesight console, what to look for).
 
 ## Refuse
-Explaining an anomaly's cause beyond what a read showed; calling a data issue a performance change; calling a platform-reported change incremental.
+Explaining a cause beyond what a read showed; calling a data issue a performance change; reading a stale
+source's campaigns as anomalies; calling a platform-reported change incremental; quoting a "typical"
+threshold or computing a statistic the scan did not return; retrying a no-data request unchanged.
+
+## Go deeper
+- references/reading-findings.md: when a finding's basis, z-score, the rules or a silent source needs
+  explaining, or the member asks why something was not flagged.
+
+## How to draw
+
+- Show, then tell. Draw a result with a shape whether or not the member asked: one chart per point, titled with the finding, with two or three sentences around it. A result's `draw` line names the chart. A single figure or a status is a tile or a table, not a chart. Use an artifact where the host makes them.
+- Open a plan, scenario, forecast or comparison answer with a summary card: the finding in one line, three or four returned figures as tiles with unit and window, the action, and the main caveat.
+- Ask for the detailed response format only on the call whose result you will chart.
+- Draw from the result's points or an embedded Lifesight artifact's data. Where they disagree on a unit, follow `provenance` and say so.
+- Plot only returned points, labelled exactly as returned with unit and currency, named in the member's words and never by a field name. Never interpolate, extrapolate or label a spot between two points. No generated images: no check can read their figures.
+- One unit per axis. A ROAS is a multiplier with no currency; a CPA is per outcome, lower is better. Across orders of magnitude, use a log scale or a panel each, and say which.
+- Caption every chart with the model, the window and the tool; `check_figures` covers a chart's figures too. If data is missing, show a table and say what is missing.
 
 ## Rules that hold for every step
 

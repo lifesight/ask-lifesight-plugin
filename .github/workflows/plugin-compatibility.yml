@@ -1,0 +1,25 @@
+name: ChatGPT plugin and Claude compatibility
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install validator dependencies
+        run: python -m pip install jsonschema PyYAML Pillow
+      - name: Check both packages and build the ChatGPT draft
+        run: |
+          python -I tests/test_openai_preflight.py
+          python -I scripts/build_openai_zip.py --draft

@@ -2,7 +2,8 @@
 
 Sources checked 2026-10-05: developers.openai.com/plugins/deploy/submission,
 submission-errors, build/plugins, build/skills and plugin-guidelines.
-Requires PyYAML; Pillow is required only when raster branding is present.
+OAuth profile checked 2026-12-19 against the submission guide and production discovery.
+Requires jsonschema and PyYAML; Pillow is required only when raster branding is present.
 """
 from __future__ import annotations
 
@@ -21,7 +22,6 @@ CATEGORIES = {
     "Communication", "Education & Research", "Security", "Finance", "Healthcare",
     "Travel", "Entertainment", "Other",
 }
-COUNTRIES = set("""AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW""".split())
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
                     r"(?:-(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?"
                     r"(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$")
@@ -103,6 +103,110 @@ def _unique_pairs(pairs):
     return result
 
 
+# Both public distributions must keep the complete set of workflows and methods.
+# A partial archive can still have valid JSON and valid individual skills.
+REQUIRED_WORKFLOWS = {
+    "anomaly-triage": ('reading-findings.md',),
+    "attribution-reconciliation": ('reading-incrementality.md', 'settling-a-disagreement.md'),
+    "board-briefing": ('one-page-format.md',),
+    "budget-reallocation": ('constraint-types.md', 'plan-report.md', 'saving-and-promotion.md', 'what-ifs-and-targets.md'),
+    "creative-performance": ('reading-the-matrix.md',),
+    "data-health": ('fixing-a-source.md',),
+    "experiment-readout": ('calibrating-the-model.md', 'reading-the-record.md', 'reading-the-results.md'),
+    "experiment-roadmap": ('ranking-candidates.md',),
+    "model-health-check": ('fit-health-bands.md', 'sections-and-boundaries.md'),
+    "pnl-translation": ('reading-a-saved-plan.md',),
+    "saturation-and-headroom": ('reading-the-curve.md',),
+    "scenario-planning": ('scenario-report.md',),
+    "weekly-performance-readout": ('weekly-signals.md',),
+}
+
+
+SKILL_INTERFACE = Path("agents/openai.yaml")
+
+
+def skill_overrides(root: Path) -> dict[Path, Path]:
+    """Replace only existing skill manifests or flat Markdown references in the ZIP."""
+    directory = root / "openai" / "skills"
+    if directory.parent.is_symlink() or directory.is_symlink():
+        raise ValueError("openai/skills: overrides must be inside regular directories")
+    if not directory.exists():
+        return {}
+    if not directory.is_dir():
+        raise ValueError("openai/skills: expected a directory")
+
+    overrides = {}
+    for skill in sorted(directory.iterdir()):
+        shared = root / "skills" / skill.name
+        if (skill.name.startswith(".") or skill.is_symlink() or not skill.is_dir()
+                or shared.is_symlink() or not shared.is_dir() or not any(skill.iterdir())):
+            raise ValueError(f"{skill.relative_to(root)}: expected an existing regular skill")
+        for source in skill.iterdir():
+            if source.name == "agents" and not source.is_symlink() and source.is_dir():
+                # The builder adds this one display file separately from Markdown overrides.
+                if set(source.iterdir()) != {skill / SKILL_INTERFACE}:
+                    raise ValueError(f"{source.relative_to(root)}: expected only openai.yaml")
+                continue
+            if source.name == "references" and not source.is_symlink() and source.is_dir():
+                candidates = list(source.iterdir())
+                if not candidates or (shared / "references").is_symlink():
+                    raise ValueError(f"{source.relative_to(root)}: invalid reference directory")
+            elif source.name == "SKILL.md":
+                candidates = [source]
+            else:
+                raise ValueError(f"{source.relative_to(root)}: unexpected override")
+            for item in candidates:
+                target = shared / item.relative_to(skill)
+                if (item.name.startswith(".") or item.suffix != ".md" or item.is_symlink() or not item.is_file()
+                        or target.is_symlink() or not target.is_file() or not item.read_text(encoding="utf-8").strip()):
+                    raise ValueError(f"{item.relative_to(root)}: expected an existing nonempty Markdown override")
+                overrides[target.relative_to(root)] = item
+    return overrides
+
+
+# A metadata document identifies ChatGPT to workspace policy. Opaque DCR IDs
+# are generic clients. Pin this package only, leaving other clients unchanged.
+MCP_EXTENSIONS = {
+    "com.openai": {
+        "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://ask.lifesight.io/oauth/authorize",
+            "tokenUrl": "https://ask.lifesight.io/oauth/token",
+            "client": {"mode": "cimd"},
+        }
+    }
+}
+
+
+def check_mcp(mcp: dict) -> list[str]:
+    """Apply the same production profile to the source and extracted ZIP."""
+    import jsonschema
+
+    servers = mcp.get("mcpServers")
+    if not isinstance(servers, dict) or set(servers) != {"ask-lifesight"}:
+        return ["mcp.json: expected only the ask-lifesight server"]
+    server = servers["ask-lifesight"]
+    if (not isinstance(server, dict) or server.get("url") != "https://ask.lifesight.io/mcp"
+            or server.get("type") != "streamable-http"):
+        return ["mcp.json: expected the production HTTPS streamable-http endpoint"]
+    if server.get("extensions") != MCP_EXTENSIONS:
+        return ["mcp.json: extensions.com.openai.auth requires type=oauth, client.mode=cimd and the "
+                "production authorizationUrl and tokenUrl without extra fields"]
+    if "headers" in server:
+        return ["mcp.json: runtime headers are forbidden in the public package"]
+
+    # The vendored 1.0.0 schema predates OpenAI server extensions. Permit only
+    # the validated extension on streamable HTTP, keeping the base schema intact.
+    schema = json.loads((Path(__file__).parent / "schemas/mcp.schema.json").read_text())
+    schema["$defs"]["streamableHttpServer"]["properties"]["extensions"] = {"const": MCP_EXTENSIONS}
+    try:
+        jsonschema.validate(mcp, schema)
+    except jsonschema.ValidationError:
+        # A schema error may include submitted credentials. Never echo the payload.
+        return ["mcp.json: invalid MCP schema or unsupported fields"]
+    return []
+
+
 def check_source(root: Path, *, submission: bool = False) -> list[str]:
     import yaml
 
@@ -166,16 +270,8 @@ def check_source(root: Path, *, submission: bool = False) -> list[str]:
         else:
             error = image_error(path)
             require(error is None, f"{field}: {error}")
-    require(not iface.get("screenshots"), "screenshots require a portal scan reporting UI; this package has no UI template")
-    servers = mcp.get("mcpServers", {})
-    require(isinstance(servers, dict) and len(servers) == 1, "this review package requires exactly one MCP server")
-    if isinstance(servers, dict):
-        for name, server in servers.items():
-            require(text_ok(name, 128) and isinstance(server, dict), "invalid MCP server declaration")
-            if isinstance(server, dict):
-                require(server.get("type") == "streamable-http" and https_ok(server.get("url")), "public MCP must use a remote HTTPS streamable-http endpoint")
-                require(not any(k in server for k in ("headers", "env", "command")), "public MCP config must not carry runtime credentials or local commands")
-                require(not server.get("extensions", {}).get("com.openai", {}).get("review"), "one-server review cases must have only the plugin-level declaration")
+    require(not iface.get("screenshots"), "screenshots require a confirmed UI tool scan and are excluded from this package")
+    problems.extend(check_mcp(mcp))
     review = openai.get("review", {})
     publication = openai.get("publication", {})
     if not isinstance(review, dict) or not isinstance(publication, dict):
@@ -210,9 +306,9 @@ def check_source(root: Path, *, submission: bool = False) -> list[str]:
         problems.append("demo_recording_url: missing; actual accessible recording required for review")
     if submission:
         require(text_ok(publication.get("release_notes"), 4000, multiline=True), "release_notes: required for initial MCP review")
-    if "countries" in publication:
-        countries = publication["countries"]
-        require(isinstance(countries, list) and all(isinstance(c, str) and c in COUNTRIES for c in countries), "countries: recognized uppercase ISO country codes required when supplied")
+    # Omitting this field preserves the last published allowlist on OpenAI.
+    require(publication.get("countries") == [],
+            "publication.countries must be [] to clear country restrictions for Lifesight")
     if "onboardingSkill" in openai:
         require(asset_path(root, openai["onboardingSkill"]) is not None, "onboardingSkill must name a packaged regular file")
     for directory in (root / "skills", root / "assets"):
@@ -221,15 +317,52 @@ def check_source(root: Path, *, submission: bool = False) -> list[str]:
         for path in directory.rglob("*"):
             if path.is_symlink() or not (path.is_file() or path.is_dir()):
                 problems.append(f"{path.relative_to(root)}: public component must be a regular file/directory")
+    if problems:
+        return problems
+    try:
+        overrides = skill_overrides(root)
+    except (ValueError, OSError) as exc:
+        return problems + [str(exc)]
+
     names: set[str] = set()
+    titles: set[str] = set()
     skills = root / "skills"
+    # Source keeps presentation separate from Claude. The ZIP has standard skill paths.
+    source_tree = (root / "openai").is_dir()
     require(skills.is_dir(), "skills directory missing")
     if skills.is_dir():
+        for workflow, references in REQUIRED_WORKFLOWS.items():
+            require((skills / workflow / "SKILL.md").is_file(), f"{workflow}: required skill missing")
+            for filename in references:
+                ref = skills / workflow / "references" / filename
+                require(ref.is_file() and ref.stat().st_size > 0, f"{workflow}: missing reference {filename}")
         for skill in sorted(skills.iterdir()):
             if not skill.is_dir() or skill.name.startswith(".") or skill.is_symlink():
                 problems.append(f"{skill.name}: immediate regular skill directory required")
                 continue
-            md = skill / "SKILL.md"
+            interface_path = skill / SKILL_INTERFACE
+            if source_tree:
+                require(not interface_path.exists(), f"{skill.name}: keep OpenAI metadata out of shared skills")
+                interface_path = root / "openai" / interface_path.relative_to(root)
+            try:
+                if interface_path.is_symlink() or not interface_path.is_file():
+                    raise ValueError
+                agent = yaml.safe_load(interface_path.read_text(encoding="utf-8"))
+                interface = agent.get("interface") if isinstance(agent, dict) else None
+                if not isinstance(interface, dict):
+                    raise ValueError
+            except (OSError, ValueError, yaml.YAMLError):
+                problems.append(f"{skill.name}: missing or invalid agents/openai.yaml interface")
+            else:
+                title = interface.get("display_name")
+                require(text_ok(title, 80), f"{skill.name}: invalid display_name")
+                require(text_ok(interface.get("short_description"), 240), f"{skill.name}: invalid short_description")
+                if isinstance(title, str):
+                    key = " ".join(unicodedata.normalize("NFKC", title).casefold().split())
+                    require(key not in titles, f"{skill.name}: duplicate skill display_name")
+                    titles.add(key)
+            default_md = skill / "SKILL.md"
+            md = overrides.get(default_md.relative_to(root), default_md)
             try:
                 content = md.read_text(encoding="utf-8")
                 front = re.fullmatch(r"---\r?\n(.*?)\r?\n---\r?\n(.*)", content, re.S)
@@ -242,13 +375,14 @@ def check_source(root: Path, *, submission: bool = False) -> list[str]:
                 problems.append(f"{skill.name}: invalid YAML front matter or unreadable SKILL.md")
                 continue
             name = data.get("name")
+            require(name == skill.name, f"{skill.name}: manifest must use the shared skill name")
             require(text_ok(name, 64) and len(f"{manifest.get('name')}:{name}") <= 64, f"{skill.name}: invalid/overlong skill identity")
             require(text_ok(data.get("description"), 1024, multiline=True), f"{skill.name}: invalid description")
             require(bool(front[2].strip()), f"{skill.name}: empty instructions")
             if isinstance(name, str):
                 require(name not in names, f"{skill.name}: duplicate skill identity")
                 names.add(name)
-            require(not any(p != md for p in skill.rglob("SKILL.md")), f"{skill.name}: nested skill manifest")
+            require(not any(p != default_md for p in skill.rglob("SKILL.md")), f"{skill.name}: nested skill manifest")
     return problems
 
 
@@ -278,7 +412,7 @@ def check_zip(path: Path, *, submission: bool = False) -> list[str]:
                     problems.append(f"unsupported/encrypted archive member: {name!r}")
                 if info.file_size > 100 * 1024 * 1024:
                     problems.append(f"archive member exceeds 100 MiB: {name!r}")
-                if parts[0] in (".app.json", "hooks", ".git", ".claude-plugin", ".codex-plugin"):
+                if key.split("/")[0] not in {"plugin.json", "mcp.json", "skills", "assets"}:
                     problems.append(f"public upload includes unsupported/private component: {name!r}")
             entries = {unicodedata.normalize("NFKC", i.filename.rstrip("/")).casefold(): i for i in infos}
             for key in entries:

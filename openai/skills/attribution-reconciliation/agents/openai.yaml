@@ -1,0 +1,3 @@
+interface:
+  display_name: "Attribution & Incrementality"
+  short_description: "Compare model estimates, attribution, ad reports and lift tests"

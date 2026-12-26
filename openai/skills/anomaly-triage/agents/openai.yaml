@@ -1,0 +1,3 @@
+interface:
+  display_name: "Marketing Anomaly Detection"
+  short_description: "Investigate sudden changes in ad spend, revenue and ROAS"
