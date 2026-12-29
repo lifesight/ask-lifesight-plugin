@@ -33,6 +33,36 @@ class ClaudeBundleTests(unittest.TestCase):
                 self.assertEqual(archive.read(path), data)
         self.assertEqual(output.read_bytes(), bundle["build"](self.root).read_bytes())
 
+    def test_discovery_metadata_preserves_title_and_highlights_incremental_roas(self):
+        _, files = bundle["validate"](self.root)
+        manifest = json.loads(files[".claude-plugin/plugin.json"])
+        self.assertEqual(manifest["displayName"], "Lifesight Marketing Measurement & Budget Optimization")
+        keywords = manifest["keywords"]
+        self.assertEqual(len(keywords), len(set(keywords)))
+        self.assertTrue({"incremental-roas", "iroas", "reported-roas", "incrementality-testing",
+                         "cross-channel-roas", "causal-attribution", "marketing-mix-modeling"} <= set(keywords))
+
+        path = "skills/attribution-reconciliation/SKILL.md"
+        attribution, _ = bundle["parse_skill"](files[path], path)
+        for entry in (manifest, attribution):
+            with self.subTest(name=entry["name"]):
+                opening = entry["description"].split(".", 1)[0].lower()
+                for term in ("reported roas", "incremental roas", "iroas", "google ads", "meta ads", "tiktok"):
+                    self.assertIn(term, opening)
+
+    def test_distinct_measurement_intents(self):
+        _, files = bundle["validate"](self.root)
+        for skill, terms in {
+            "weekly-performance-readout": ("weekly", "attribution-reconciliation"),
+            "experiment-readout": ("geo lift", "statistical significance"),
+            "saturation-and-headroom": ("marginal roas", "diminishing returns"),
+        }.items():
+            with self.subTest(skill=skill):
+                path = f"skills/{skill}/SKILL.md"
+                meta, _ = bundle["parse_skill"](files[path], path)
+                for term in terms:
+                    self.assertIn(term, meta["description"].lower())
+
     def test_all_skills_carry_drawing_rules_without_startup_files(self):
         with zipfile.ZipFile(bundle["build"](self.root)) as archive:
             self.assertFalse(any(name.startswith(("hooks/", "guidance/")) for name in archive.namelist()))

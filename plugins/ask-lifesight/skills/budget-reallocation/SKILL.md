@@ -1,6 +1,6 @@
 ---
 name: budget-reallocation
-description: "Optimizes marketing budget allocation across channels using a marketing mix model (MMM). Use for media planning, revenue forecasting, “Where should I move ad spend?”, “What if I raise Google Ads spend 20%?” or “What budget reaches my goal?” Models one allocation or target. For side-by-side forecasts use scenario-planning."
+description: "Optimize one marketing budget allocation across channels using marketing mix modeling (MMM) and modeled response curves. Use for “How should I split next quarter’s ad spend across Google Ads, Meta Ads and TikTok Ads?”, “What if I increase paid search spend by 20%?” or “What budget would reach my target?” For side-by-side forecasts use scenario-planning."
 ---
 # Budget reallocation
 

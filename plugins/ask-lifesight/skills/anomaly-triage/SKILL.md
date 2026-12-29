@@ -1,6 +1,6 @@
 ---
 name: anomaly-triage
-description: "Investigates paid media performance drops, unexpected ad spend and shifts in ROAS or CTR by platform and campaign. Use for “Why did ROAS fall on Meta Ads?”, “Did Google Ads stop spending?” or “What spiked this week?” Checks data gaps before interpreting changes. For a failed sync alone use data-health."
+description: "Investigate a drop in ROAS, a spike in ad spend or a change in click-through rate by platform and campaign. Use for “Why did Meta Ads ROAS fall?”, “Did Google Ads stop spending?” or “Why did TikTok Ads spend spike?” Check for missing data before interpreting campaign performance. For a failed sync alone use data-health."
 ---
 # Anomaly triage
 

@@ -1,6 +1,6 @@
 ---
 name: experiment-roadmap
-description: "Prioritizes channels for incrementality testing using marketing mix modeling uncertainty, spend and existing experiments. Use for “Where should we run a geo lift test next?” or a quarterly testing roadmap. For interpreting a running or completed test use experiment-readout."
+description: "Prioritize channels for advertising incrementality testing using uncertainty in the marketing mix model, spend and existing experiments. Use for “Should we test paid search or paid social next?” or “Plan next quarter’s geo lift tests.” For results from an existing test use experiment-readout."
 ---
 # Experiment roadmap
 

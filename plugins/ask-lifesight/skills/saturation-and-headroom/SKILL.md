@@ -1,6 +1,6 @@
 ---
 name: saturation-and-headroom
-description: "Charts diminishing returns, marginal ROAS and advertising saturation from marketing mix model response curves. Use for “How much more can I spend on Google Ads?”, “Is Meta Ads saturated?” or “Which channel has room to scale?” For allocation across the whole budget use budget-reallocation."
+description: "Chart marginal ROAS, saturation and diminishing returns using marketing mix model response curves. Use for “What would the next dollar of ad spend earn?”, “How much more can I spend on Google Ads?” or “Is Meta Ads saturated?” For lead models show marginal cost per lead. For a full budget split use budget-reallocation."
 ---
 # Saturation and headroom
 

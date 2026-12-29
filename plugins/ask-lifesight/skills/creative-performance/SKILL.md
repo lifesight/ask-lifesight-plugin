@@ -1,6 +1,6 @@
 ---
 name: creative-performance
-description: "Evaluates creative performance by tactic and asset type using modeled returns where available. Use for “Should I refresh video or image ads?” and “Does prospecting outperform retargeting?” Recommends where to scale or reduce spend without editing ads. For individual ad attribution use attribution-reconciliation."
+description: "Analyze advertising creative performance by tactic and asset type using spend and modeled returns where available. Use for “Which paid social creatives should I scale?”, “Should I refresh video or image ads?” or “Does prospecting outperform retargeting?” For individual ad attribution use attribution-reconciliation."
 ---
 # Creative performance
 

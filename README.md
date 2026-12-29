@@ -145,7 +145,7 @@ in sync with the root package.
 
 ## Visualization guidance
 
-The v0.4.0 Claude plugin runs no session hook. All 13 skills include their own output
+The Claude plugin runs no session hook. All 13 skills include their own output
 instructions, the shared drawing rules and [Claude rendering guidance](docs/claude-visuals.md).
 When updating a skill, append one blank line and that file to the exported workflow.
 The builder verifies the checked-in skills so the GitHub folder and review ZIP agree.
@@ -214,7 +214,10 @@ open **Settings → Claude & MCP** in Lifesight and disconnect the relevant clie
 
 ## Changelog
 
-- Claude 0.4.0 (candidate) packages the 13 skills separately, improves marketing performance
+- Claude 0.4.1 (candidate) highlights reported versus incremental ROAS (iROAS) in the
+  plugin listing, expands discovery keywords and clarifies when to use each of the 13 skills.
+
+- Claude 0.4.0 packages the 13 skills separately, improves marketing performance
   and ROAS discovery, and distinguishes stale feeds from sources that could not be checked.
   Each skill includes visualization guidance without a session hook.
 

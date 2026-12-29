@@ -1,6 +1,6 @@
 ---
 name: attribution-reconciliation
-description: "Analyzes marketing performance and ROAS across Google Ads, Meta Ads and TikTok Ads using available Lifesight data. Use for cross-channel marketing analytics, “Which ads drove incremental sales?” or “Is Meta overreporting?” Compares platform-reported return on ad spend with incremental ROAS, causal attribution, marketing mix modeling (MMM) and lift evidence where available. For weekly modeled contributions use weekly-performance-readout."
+description: "Compare platform-reported ROAS with incremental ROAS (iROAS) across Google Ads, Meta Ads and TikTok Ads. Use for cross-channel marketing performance, “Which ads actually drove sales?”, “Is Meta overreporting revenue?” or “What is my true return on ad spend?” Compare platform attribution with causal attribution, marketing mix modeling (MMM) and lift test evidence where available in Lifesight. For weekly modeled contributions use weekly-performance-readout."
 ---
 # Attribution reconciliation
 
