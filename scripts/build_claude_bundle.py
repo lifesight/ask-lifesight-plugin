@@ -9,7 +9,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = "plugins/ask-lifesight"
-SHARED = {".mcp.json", "assets/icon.svg", "hooks/hooks.json", "guidance/house-style.md"}
+SHARED = {".mcp.json", "assets/icon.svg"}
+VISUALS = "docs/claude-visuals.md"
 # MIA exports ahead of the root skill snapshot. Hash skill bodies without frontmatter.
 MIA_EXPORT = {
     "skills/data-health/SKILL.md": "3ca4d53500b0e325b64843d72b873648e89c2fd5950e0e9eb0eeb0d6605f8ed3",
@@ -56,12 +57,17 @@ def validate(root):
             "Invalid plugin identity or version")
     for key in ("name", "displayName", "version", "description", "keywords", "repository", "license"):
         require(entry[key] == manifest[key], f"Marketplace mismatch: {key}")
+    require("hooks" not in entry, "Unexpected marketplace hooks")
     require(manifest.get("network") == {"hosts": ["ask.lifesight.io"]}
             and not {"mcpServers", "hooks", "skills", "extensions"}.intersection(manifest),
             "Unexpected plugin runtime overrides")
     require({"roas", "marketing-performance", "google-ads", "meta-ads", "tiktok-ads"}
             <= set(manifest["keywords"]), "Missing discovery terms")
 
+    # Anthropic reads the GitHub folder directly. Check the same inline guidance
+    # in every skill before comparing the original workflow with its MIA export.
+    visuals = b"\n" + (root / VISUALS).read_bytes()
+    require(visuals.strip(), "Missing Claude visualization guidance")
     descriptions = set()
     for path in sorted(skills | refs):
         current = files[path]
@@ -76,6 +82,10 @@ def validate(root):
                     and desc != old["description"] and desc not in descriptions,
                     f"Missing or duplicate Claude description: {path}")
             descriptions.add(desc)
+            require(current.endswith(visuals), f"Missing Claude visualization guidance: {path}")
+            current = current.removesuffix(visuals)
+            require(b"## How to draw\n" in current and b"## Output\n" in current,
+                    f"Missing workflow drawing or output instructions: {path}")
             if meta["name"] == "attribution-reconciliation":
                 for term in ("marketing performance", "roas", "google ads", "meta ads", "tiktok"):
                     require(term in desc.lower(), f"Missing attribution term: {term}")

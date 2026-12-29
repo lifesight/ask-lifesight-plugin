@@ -57,11 +57,11 @@ plugin's **Connectors** tab and connect to `https://ask.lifesight.io/mcp`.
 The skills below work in chat, Cowork and Claude Code. If you use only the connector,
 the available MCP prompts depend on the server configuration and your client.
 
-| | Skills | House-style hook | Connector |
-|---|---|---|---|
-| Chat (claude.ai, Claude Desktop) | Yes | Ignored | Plugin's Connectors tab |
-| Cowork | Yes | Yes | Plugin's Connectors tab |
-| Claude Code | Yes | Yes | Connects on first call |
+| Client | Visualization guidance | Connector |
+|---|---|---|
+| Chat (claude.ai, Claude Desktop) | Included in each skill | Plugin's Connectors tab |
+| Cowork | Included in each skill | Plugin's Connectors tab |
+| Claude Code | Included in each skill | Connects on first call |
 
 For headless use (CI, the Agent SDK), mint a personal access token in the console (Settings,
 MCP) and send it as `Authorization: Bearer pat_...`; tokens last 90 days and are revoked from
@@ -122,7 +122,7 @@ all thirteen skills and twenty references even when server playbook discovery is
 The build overlays the manifests and references under `openai/skills/` at their matching
 archive paths. Every packaged skill inherits the shared drawing section and the ChatGPT
 rendering instructions in [openai/visuals.md](openai/visuals.md). The build leaves Claude's
-files, hooks, OAuth negotiation and version alone.
+files, OAuth negotiation and version alone.
 
 ### Validate and package Claude
 
@@ -140,26 +140,19 @@ for directory submission. The folder must contain its own files because Claude i
 it on its own. Preserve the Claude descriptions when refreshing workflow bodies and
 references from the shared export. The Claude data-health workflow and its method include
 the newer MIA checks for stale and unchecked sources. Verify these against the upstream
-playbook before updating the pinned checksums. Keep the server, hook and chart guidance
+playbook before updating the pinned checksums. Keep the server configuration and icon
 in sync with the root package.
 
-## House style
+## Visualization guidance
 
-The plugin loads a short house style into every Claude Code and Cowork session
-([guidance/house-style.md](guidance/house-style.md), through a `SessionStart` hook): draw a chart
-wherever a result has a shape, open a plan, scenario or comparison with a summary card (the
-finding, three or four figures as tiles, the action and the caveat), ask the tools for `detailed`
-results so there is something to draw, and the chart each kind of question gets (saturation
-questions always get the response curve with its inflection point, operating point, optimum and
-cap marked and the headroom shaded). Charts plot only what the results carry, labelled with the
-values as returned and named in your words, never by a field name. The server's results also
-carry a `draw` line naming the chart for that result, so clients without the hook still get the
-instruction where it applies. It applies only to answers that use Ask Lifesight, and your
-own instructions win over it.
+The v0.4.0 Claude plugin runs no session hook. All 13 skills include their own output
+instructions, the shared drawing rules and [Claude rendering guidance](docs/claude-visuals.md).
+When updating a skill, append one blank line and that file to the exported workflow.
+The builder verifies the checked-in skills so the GitHub folder and review ZIP agree.
 
-In chat (claude.ai and Claude Desktop) plugin hooks are ignored, so the house style does not
-load there; the skills still do. To get the house style in chat, paste the same file into a
-Project's instructions or your profile preferences.
+For example, a saturation answer shows the response curve and available operating points,
+while a budget comparison uses paired bars or a chart of the changes. Missing chart data
+falls back to a table. A standalone MCP connection continues to use server-provided hints.
 
 ## Saving and promoting budget plans
 
@@ -223,6 +216,7 @@ open **Settings → Claude & MCP** in Lifesight and disconnect the relevant clie
 
 - Claude 0.4.0 (candidate) packages the 13 skills separately, improves marketing performance
   and ROAS discovery, and distinguishes stale feeds from sources that could not be checked.
+  Each skill includes visualization guidance without a session hook.
 
 - 0.3.0 (unreleased): the skills re-exported from the server's playbooks: thirteen (creative
   performance added), each with `references/` for the deeper method and the shared drawing rules

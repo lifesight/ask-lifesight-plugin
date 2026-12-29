@@ -36,4 +36,6 @@ The connector reads Lifesight data through `https://ask.lifesight.io/mcp` using 
 
 Optimization may create scratch scenarios. Ask explicitly to save a named plan. Changing the workspace default requires separate approval in Lifesight. The plugin cannot change ad platform spending or transfer money.
 
-In clients that support session hooks, the bundled hook reads only the local chart guidance for Lifesight answers. You can revoke access in Lifesight. See the [setup guide](https://docs.lifesight.io/docs/lifesight-connector-claude), [privacy policy](https://lifesight.io/privacy-policy) and [terms](https://lifesight.io/terms-of-service/).
+Each skill includes chart guidance that loads with the workflow. The plugin runs no startup command. If the data or client cannot support the requested chart, Claude can present a labeled table instead.
+
+You can revoke access in Lifesight. See the [setup guide](https://docs.lifesight.io/docs/lifesight-connector-claude), [privacy policy](https://lifesight.io/privacy-policy) and [terms](https://lifesight.io/terms-of-service/).
