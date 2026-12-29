@@ -40,7 +40,9 @@ Publisher listing notes and submission procedures are maintained internally.
 Open [Lifesight in the Claude marketplace][claude] and select **Add to Claude**.
 Follow the prompts to sign in to Lifesight, choose a workspace and review the requested access.
 
-For Claude Code, run the following commands.
+The directory connector provides access to the tools in your workspace. The
+[Claude plugin](plugins/ask-lifesight/README.md) packages 13 guided workflows for
+the same connection. For Claude Code, run the following commands.
 
 ```
 /plugin marketplace add lifesight/ask-lifesight-plugin
@@ -55,11 +57,11 @@ plugin's **Connectors** tab and connect to `https://ask.lifesight.io/mcp`.
 The skills below work in chat, Cowork and Claude Code. If you use only the connector,
 the available MCP prompts depend on the server configuration and your client.
 
-| | Skills | House-style hook | Connector |
-|---|---|---|---|
-| Chat (claude.ai, Claude Desktop) | Yes | Ignored | Plugin's Connectors tab |
-| Cowork | Yes | Yes | Plugin's Connectors tab |
-| Claude Code | Yes | Yes | Connects on first call |
+| Client | Visualization guidance | Connector |
+|---|---|---|
+| Chat (claude.ai, Claude Desktop) | Included in each skill | Plugin's Connectors tab |
+| Cowork | Included in each skill | Plugin's Connectors tab |
+| Claude Code | Included in each skill | Connects on first call |
 
 For headless use (CI, the Agent SDK), mint a personal access token in the console (Settings,
 MCP) and send it as `Authorization: Bearer pat_...`; tokens last 90 days and are revoked from
@@ -111,32 +113,46 @@ output shape, how to draw the result and what Claude refuses to do (invent a bud
 measurements, call a one-week change a trend), with the deeper method in `references/` files
 Claude reads only when a step needs them.
 
-Claude reads the shared skills and references under `skills/`. The listed Claude connector
+The Claude marketplace installs the self-contained [plugin folder](plugins/ask-lifesight/).
+It has its own descriptions and references. The root `skills/` tree remains the shared
+export baseline for the original root package and the ChatGPT build. The listed Claude connector
 uses the server configured at `https://ask.lifesight.io/mcp`. Its server-side playbooks
 depend on the deployment configuration and client support. The ChatGPT plugin ZIP includes
 all thirteen skills and twenty references even when server playbook discovery is disabled.
 The build overlays the manifests and references under `openai/skills/` at their matching
 archive paths. Every packaged skill inherits the shared drawing section and the ChatGPT
 rendering instructions in [openai/visuals.md](openai/visuals.md). The build leaves Claude's
-files, hooks, OAuth negotiation and version alone.
+files, OAuth negotiation and version alone.
 
-## House style
+### Validate and package Claude
 
-The plugin loads a short house style into every Claude Code and Cowork session
-([guidance/house-style.md](guidance/house-style.md), through a `SessionStart` hook): draw a chart
-wherever a result has a shape, open a plan, scenario or comparison with a summary card (the
-finding, three or four figures as tiles, the action and the caveat), ask the tools for `detailed`
-results so there is something to draw, and the chart each kind of question gets (saturation
-questions always get the response curve with its inflection point, operating point, optimum and
-cap marked and the headroom shaded). Charts plot only what the results carry, labelled with the
-values as returned and named in your words, never by a field name. The server's results also
-carry a `draw` line naming the chart for that result, so clients without the hook still get the
-instruction where it applies. It applies only to answers that use Ask Lifesight, and your
-own instructions win over it.
+Run from the repository root with Python 3.10+ and PyYAML installed.
 
-In chat (claude.ai and Claude Desktop) plugin hooks are ignored, so the house style does not
-load there; the skills still do. To get the house style in chat, paste the same file into a
-Project's instructions or your profile preferences.
+```sh
+python -I tests/test_claude_bundle.py
+python -I scripts/build_claude_bundle.py
+claude plugin validate --profile directory --strict plugins/ask-lifesight
+claude plugin validate --strict .claude-plugin/marketplace.json
+```
+
+The ZIP in `dist/` is for local review. Use the GitHub folder `plugins/ask-lifesight`
+for directory submission. The folder must contain its own files because Claude installs
+it on its own. Preserve the Claude descriptions when refreshing workflow bodies and
+references from the shared export. The Claude data-health workflow and its method include
+the newer MIA checks for stale and unchecked sources. Verify these against the upstream
+playbook before updating the pinned checksums. Keep the server configuration and icon
+in sync with the root package.
+
+## Visualization guidance
+
+The v0.4.0 Claude plugin runs no session hook. All 13 skills include their own output
+instructions, the shared drawing rules and [Claude rendering guidance](docs/claude-visuals.md).
+When updating a skill, append one blank line and that file to the exported workflow.
+The builder verifies the checked-in skills so the GitHub folder and review ZIP agree.
+
+For example, a saturation answer shows the response curve and available operating points,
+while a budget comparison uses paired bars or a chart of the changes. Missing chart data
+falls back to a table. A standalone MCP connection continues to use server-provided hints.
 
 ## Saving and promoting budget plans
 
@@ -197,6 +213,10 @@ A separately authorized connection can remain active after removal. To revoke it
 open **Settings → Claude & MCP** in Lifesight and disconnect the relevant client.
 
 ## Changelog
+
+- Claude 0.4.0 (candidate) packages the 13 skills separately, improves marketing performance
+  and ROAS discovery, and distinguishes stale feeds from sources that could not be checked.
+  Each skill includes visualization guidance without a session hook.
 
 - 0.3.0 (unreleased): the skills re-exported from the server's playbooks: thirteen (creative
   performance added), each with `references/` for the deeper method and the shared drawing rules

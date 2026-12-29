@@ -1,0 +1,51 @@
+{
+  "name": "ask-lifesight",
+  "displayName": "Lifesight Marketing Measurement & Budget Optimization",
+  "description": "Analyze marketing performance and ROAS across Google Ads, Meta Ads and TikTok Ads in your Lifesight workspace. Compare platform reports with incremental sales, review geo lift tests, chart diminishing returns and optimize advertising budgets with marketing mix modeling (MMM). Includes 13 workflows for paid media reporting, causal attribution, forecasting and planning.",
+  "version": "0.4.0",
+  "author": {
+    "name": "Lifesight"
+  },
+  "homepage": "https://lifesight.io/mcp/",
+  "icon": "./assets/icon.svg",
+  "documentationUrl": "https://docs.lifesight.io/docs/lifesight-connector-claude",
+  "privacyPolicyUrl": "https://lifesight.io/privacy-policy",
+  "termsOfServiceUrl": "https://lifesight.io/terms-of-service/",
+  "repository": "https://github.com/lifesight/ask-lifesight-plugin",
+  "license": "Apache-2.0",
+  "supportUrl": "https://docs.lifesight.io/docs/lifesight-connector-claude",
+  "keywords": [
+    "marketing",
+    "marketing-analytics",
+    "marketing-performance",
+    "marketing-measurement",
+    "paid-media",
+    "ad-spend",
+    "roas",
+    "incremental-roas",
+    "marginal-roas",
+    "return-on-ad-spend",
+    "google-ads",
+    "meta-ads",
+    "facebook-ads",
+    "tiktok-ads",
+    "marketing-mix-modeling",
+    "mmm",
+    "incrementality",
+    "causal-attribution",
+    "geo-lift",
+    "budget-optimization",
+    "budget-allocation",
+    "media-planning",
+    "scenario-planning",
+    "revenue-forecasting",
+    "saturation",
+    "creative-performance",
+    "weekly-reporting"
+  ],
+  "network": {
+    "hosts": [
+      "ask.lifesight.io"
+    ]
+  }
+}
