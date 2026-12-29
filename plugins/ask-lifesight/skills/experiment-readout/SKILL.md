@@ -1,6 +1,6 @@
 ---
 name: experiment-readout
-description: "Interprets incrementality testing results from geo lift and time-based experiments. Use for “Did our last lift test drive incremental sales?”, test and control comparisons, statistical significance, interim results or MMM calibration. For choosing the next experiment use experiment-roadmap."
+description: "Interpret incrementality test results from geo lift and time-based experiments. Use for “Did our last lift test drive incremental sales?”, test and control comparisons, statistical significance, interim findings or MMM calibration. For reported versus incremental ROAS across channels use attribution-reconciliation. For which channel to test next use experiment-roadmap."
 ---
 # Experiment readout
 

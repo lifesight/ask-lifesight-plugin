@@ -1,6 +1,6 @@
 ---
 name: scenario-planning
-description: "Compares up to six marketing budget scenarios using one model, baseline and time horizon. Use for budget simulation, forecast comparisons, “What happens to revenue if I cut ad spend 10%, hold or increase it 20%?” or comparing constraints. For one optimized split or a single-channel change use budget-reallocation."
+description: "Compare forecasts for up to six advertising budget scenarios using the same marketing mix model, baseline and time horizon. Use for “What happens to revenue if we cut ad spend by 10%, hold it flat or raise it by 20%?” or to compare allocation constraints. For one optimized split or a single-channel change use budget-reallocation."
 ---
 # Scenario planning
 

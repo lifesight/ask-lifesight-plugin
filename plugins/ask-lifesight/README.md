@@ -1,6 +1,6 @@
 # Lifesight Marketing Measurement & Budget Optimization
 
-Compare marketing performance and return on ad spend (ROAS) across Google Ads, Meta Ads, TikTok Ads and other channels available in your Lifesight workspace. See how much revenue your ads likely added, where returns start to fall and what a different budget could achieve.
+Compare platform-reported return on ad spend (ROAS) with incremental ROAS (iROAS) across Google Ads, Meta Ads, TikTok Ads and other channels available in your Lifesight workspace. See how much revenue your ads likely added, where returns start to fall and what a different budget could achieve.
 
 ## Get started
 
@@ -14,7 +14,7 @@ For Claude Code, use `/plugin marketplace add lifesight/ask-lifesight-plugin` fo
 
 | Ask Claude | Workflow |
 | --- | --- |
-| Help me analyze my marketing performance and ROAS across Google Ads, Meta Ads and TikTok? Compare reported and incremental returns. | Attribution reconciliation |
+| Compare reported ROAS with incremental ROAS across Google Ads, Meta Ads and TikTok. Which channels drove additional revenue? | Attribution reconciliation |
 | Which channels drove sales in the last two complete weeks? | Weekly performance |
 | Why did ROAS drop last week? Check for spend anomalies and missing data. | Anomaly triage |
 | How should we split next quarter’s budget to maximize modeled revenue? | Budget reallocation |

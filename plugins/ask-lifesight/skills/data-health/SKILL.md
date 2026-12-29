@@ -1,6 +1,6 @@
 ---
 name: data-health
-description: "Checks marketing data quality, missing ad data, sync failures and freshness across Lifesight sources. Use for “Why is TikTok Ads missing?”, “When did Meta Ads last sync?” and “Can I trust this report?” Identifies stale or unchecked data. For unexpected spend on a healthy feed use anomaly-triage."
+description: "Check ad platform data freshness, missing marketing data and sync failures in Lifesight. Use for “Why is TikTok Ads missing from my report?”, “When did Meta Ads last sync?” or “Is my Google Ads data up to date?” Distinguish stale sources from unchecked ones. For spend anomalies on a healthy feed use anomaly-triage."
 ---
 # Data health
 

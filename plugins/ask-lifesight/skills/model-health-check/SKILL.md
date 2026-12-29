@@ -1,6 +1,6 @@
 ---
 name: model-health-check
-description: "Assesses marketing mix modeling (MMM) reliability for budget decisions. Use for “Can I trust this model?”, holdout accuracy, collinearity, lift test calibration or model readiness. For channel performance last week use weekly-performance-readout."
+description: "Assess whether a marketing mix model (MMM) is reliable enough for media planning. Use for “Can I trust this model to allocate ad spend?”, holdout accuracy, collinearity, model readiness or calibration against lift tests. For last week’s channel results use weekly-performance-readout."
 ---
 # Model health check
 

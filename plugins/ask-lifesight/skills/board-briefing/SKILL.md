@@ -1,6 +1,6 @@
 ---
 name: board-briefing
-description: "Summarizes marketing effectiveness, channel contributions and incremental outcomes in a one-page executive briefing. Use for a CMO update, board report or “What should I tell the CEO about marketing ROI?” For the finances of a saved plan use pnl-translation."
+description: "Prepare a one-page executive report on quarterly marketing performance, channel contributions and incremental outcomes. Use for a board briefing, a CMO update or “How should I explain marketing ROI to our CEO?” For financial details of a saved budget plan use pnl-translation."
 ---
 # Board briefing
 

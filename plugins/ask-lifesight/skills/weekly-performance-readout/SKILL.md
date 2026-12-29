@@ -1,6 +1,6 @@
 ---
 name: weekly-performance-readout
-description: "Creates a weekly marketing performance report for paid media using the latest complete weeks in a Lifesight marketing mix model (MMM). Use for “How did my ads do last week?”, week-over-week channel spend, modeled contributions and ROI. Flags stale data. For platform ROAS versus incremental ROAS use attribution-reconciliation."
+description: "Create a weekly marketing performance report across paid search, paid social and other channels in a Lifesight marketing mix model (MMM). Use for “How did my ads perform last week?” Compare spend, modeled contributions and ROI for the latest two complete weeks and flag stale data. For reported ROAS versus incremental ROAS use attribution-reconciliation."
 ---
 # Weekly performance readout
 

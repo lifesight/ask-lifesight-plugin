@@ -1,6 +1,6 @@
 ---
 name: pnl-translation
-description: "Explains a saved marketing budget plan to finance using forecast outcomes, advertising spend, phasing and available returns. Use for a CFO briefing, P&L review or “What are we committing to spend?” Keeps forecasts distinct from profit. For building a new plan use budget-reallocation."
+description: "Explain the financial impact of a saved marketing budget plan using forecast outcomes, projected ad spend, phasing and available returns. Use for a CFO briefing, P&L review or “How much have we planned to spend each month?” Keep forecast revenue distinct from profit. For a new allocation use budget-reallocation."
 ---
 # P&L translation
 
