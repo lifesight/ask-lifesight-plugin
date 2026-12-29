@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ask-lifesight": {
+      "type": "http",
+      "url": "https://ask.lifesight.io/mcp"
+    }
+  }
+}

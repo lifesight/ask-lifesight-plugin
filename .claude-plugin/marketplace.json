@@ -1,6 +1,5 @@
 {
   "name": "lifesight",
-  "description": "Lifesight's plugins for Claude.",
   "owner": {
     "name": "Lifesight",
     "url": "https://www.lifesight.io"
@@ -8,8 +7,49 @@
   "plugins": [
     {
       "name": "ask-lifesight",
-      "source": "./",
-      "description": "Lifesight marketing measurement in Claude: the MIA MCP server and the workflow skills."
+      "displayName": "Lifesight Marketing Measurement & Budget Optimization",
+      "description": "Analyze marketing performance and ROAS across Google Ads, Meta Ads and TikTok Ads in your Lifesight workspace. Compare platform reports with incremental sales, review geo lift tests, chart diminishing returns and optimize advertising budgets with marketing mix modeling (MMM). Includes 13 workflows for paid media reporting, causal attribution, forecasting and planning.",
+      "version": "0.4.0",
+      "author": {
+        "name": "Lifesight"
+      },
+      "keywords": [
+        "marketing",
+        "marketing-analytics",
+        "marketing-performance",
+        "marketing-measurement",
+        "paid-media",
+        "ad-spend",
+        "roas",
+        "incremental-roas",
+        "marginal-roas",
+        "return-on-ad-spend",
+        "google-ads",
+        "meta-ads",
+        "facebook-ads",
+        "tiktok-ads",
+        "marketing-mix-modeling",
+        "mmm",
+        "incrementality",
+        "causal-attribution",
+        "geo-lift",
+        "budget-optimization",
+        "budget-allocation",
+        "media-planning",
+        "scenario-planning",
+        "revenue-forecasting",
+        "saturation",
+        "creative-performance",
+        "weekly-reporting"
+      ],
+      "homepage": "https://lifesight.io/mcp/",
+      "repository": "https://github.com/lifesight/ask-lifesight-plugin",
+      "license": "Apache-2.0",
+      "source": "./plugins/ask-lifesight",
+      "category": "marketing"
     }
-  ]
+  ],
+  "metadata": {
+    "description": "Lifesight marketing analytics, incremental ROAS and budget planning for Claude."
+  }
 }

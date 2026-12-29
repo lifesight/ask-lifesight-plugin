@@ -40,7 +40,9 @@ Publisher listing notes and submission procedures are maintained internally.
 Open [Lifesight in the Claude marketplace][claude] and select **Add to Claude**.
 Follow the prompts to sign in to Lifesight, choose a workspace and review the requested access.
 
-For Claude Code, run the following commands.
+The directory connector provides access to the tools in your workspace. The
+[Claude plugin](plugins/ask-lifesight/README.md) packages 13 guided workflows for
+the same connection. For Claude Code, run the following commands.
 
 ```
 /plugin marketplace add lifesight/ask-lifesight-plugin
@@ -111,7 +113,9 @@ output shape, how to draw the result and what Claude refuses to do (invent a bud
 measurements, call a one-week change a trend), with the deeper method in `references/` files
 Claude reads only when a step needs them.
 
-Claude reads the shared skills and references under `skills/`. The listed Claude connector
+The Claude marketplace installs the self-contained [plugin folder](plugins/ask-lifesight/).
+It has its own descriptions and references. The root `skills/` tree remains the shared
+export baseline for the original root package and the ChatGPT build. The listed Claude connector
 uses the server configured at `https://ask.lifesight.io/mcp`. Its server-side playbooks
 depend on the deployment configuration and client support. The ChatGPT plugin ZIP includes
 all thirteen skills and twenty references even when server playbook discovery is disabled.
@@ -119,6 +123,25 @@ The build overlays the manifests and references under `openai/skills/` at their 
 archive paths. Every packaged skill inherits the shared drawing section and the ChatGPT
 rendering instructions in [openai/visuals.md](openai/visuals.md). The build leaves Claude's
 files, hooks, OAuth negotiation and version alone.
+
+### Validate and package Claude
+
+Run from the repository root with Python 3.10+ and PyYAML installed.
+
+```sh
+python -I tests/test_claude_bundle.py
+python -I scripts/build_claude_bundle.py
+claude plugin validate --profile directory --strict plugins/ask-lifesight
+claude plugin validate --strict .claude-plugin/marketplace.json
+```
+
+The ZIP in `dist/` is for local review. Use the GitHub folder `plugins/ask-lifesight`
+for directory submission. The folder must contain its own files because Claude installs
+it on its own. Preserve the Claude descriptions when refreshing workflow bodies and
+references from the shared export. The Claude data-health workflow and its method include
+the newer MIA checks for stale and unchecked sources. Verify these against the upstream
+playbook before updating the pinned checksums. Keep the server, hook and chart guidance
+in sync with the root package.
 
 ## House style
 
@@ -197,6 +220,9 @@ A separately authorized connection can remain active after removal. To revoke it
 open **Settings → Claude & MCP** in Lifesight and disconnect the relevant client.
 
 ## Changelog
+
+- Claude 0.4.0 (candidate) packages the 13 skills separately, improves marketing performance
+  and ROAS discovery, and distinguishes stale feeds from sources that could not be checked.
 
 - 0.3.0 (unreleased): the skills re-exported from the server's playbooks: thirteen (creative
   performance added), each with `references/` for the deeper method and the shared drawing rules
