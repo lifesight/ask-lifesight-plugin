@@ -12,6 +12,8 @@ import sys
 import zipfile
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist" / "ask-lifesight-chatgpt.zip"
 
@@ -34,7 +36,11 @@ VIEWS = {
     ),
     "weekly-performance-readout": "Pair consecutive full Monday–Sunday MMM spend reports for the same model and currency. Use the later result_ref and version, plus previous_ref equal to the earlier result_ref. Keep outcome metrics in the answer. If either reference is absent use the fallback.",
     "anomaly-triage": "Use returned anomaly findings against their baseline. Preserve severity and period.",
-    "attribution-reconciliation": "Use the method comparison table. Keep different measurement bases distinct.",
+    "attribution-reconciliation": (
+        "For an account report use the native fallback with the verified subset of requested rows. "
+        "Never substitute a single-channel view for a multi-channel comparison. "
+        "For a single channel use the method comparison table. Keep different measurement bases distinct."
+    ),
     "board-briefing": "Use the contribution breakdown or a relevant saved plan portfolio and retain the verified executive summary.",
     "creative-performance": "Use the creative spend cells or tactic coverage. Keep qualitative decisions separate from measured performance.",
     "data-health": "Use the complete source health table only. Integration updates are not successful sync times.",
@@ -44,12 +50,21 @@ VIEWS = {
 }
 
 
-def chatgpt_skill(shared: Path, selected: Path, guidance: str) -> str:
+def chatgpt_skill(shared: Path, selected: Path, guidance: str, summary: str) -> str:
     """Keep the server-exported drawing rules even when a ChatGPT override replaces the body."""
     drawing = "## How to draw\n"
     rules = "## Rules that hold for every step\n"
     source = shared.read_text(encoding="utf-8")
     body = source if shared == selected else selected.read_text(encoding="utf-8")
+    # Give the model the same opening sentence as the directory. Preserve the
+    # original routing exclusions and leave the shared Claude sources untouched.
+    _, header, instructions_body = body.split("---\n", 2)
+    metadata = yaml.safe_load(header)
+    metadata["description"] = f"{summary.rstrip('.')}. {metadata['description']}"
+    if len(metadata["description"]) > 1024:
+        raise ValueError(f"{shared.parent.name}: combined skill description exceeds 1024 characters")
+    header = yaml.safe_dump(metadata, allow_unicode=True, sort_keys=False, width=1024)
+    body = f"---\n{header}---\n{instructions_body}"
     if source.count(drawing) != 1 or source.count(rules) != 1 or body.count(rules) != 1:
         raise ValueError(f"{shared.parent.name}: missing or duplicate drawing/rules boundary")
     _, _, tail = source.partition(drawing)
@@ -96,7 +111,9 @@ def main() -> int:
     for path in sorted((ROOT / "skills").glob("*/SKILL.md")):
         relative = path.relative_to(ROOT)
         try:
-            manifests[relative] = chatgpt_skill(path, overrides.get(relative, path), guidance)
+            agent = ROOT / "openai" / relative.parent / module.SKILL_INTERFACE
+            summary = yaml.safe_load(agent.read_text(encoding="utf-8"))["interface"]["short_description"]
+            manifests[relative] = chatgpt_skill(path, overrides.get(relative, path), guidance, summary)
         except ValueError as exc:
             parser.error(str(exc))
 

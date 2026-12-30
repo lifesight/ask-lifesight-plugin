@@ -1,6 +1,6 @@
 ---
 name: saturation-and-headroom
-description: Use for channel saturation, response curves, marginal cost and spend headroom over the modeled period.
+description: Use for channel response curves, scaling limits and the return on the next advertising dollar. For count outcomes, report marginal cost per outcome. Route a complete budget split to budget-reallocation.
 ---
 # Saturation and headroom
 

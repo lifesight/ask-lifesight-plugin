@@ -22,6 +22,16 @@ For status alone, stop here. If the member also asks to verify figures, use fres
 ## When to use
 "How should I split X across channels", "reallocate my budget to maximise return", "what if I cut 10%".
 
+## Forecasting
+
+For a forecast of a new allocation, use the ordinary what-if path below. Request `sections`
+`allocation` and `forecast` together on the same solve, without passing calendar dates. If the forecast
+is unavailable, explain the gap without starting a second solve. Attribute the forecast to the
+split returned by the optimizer, with its model, dates, KPI and constraints. Never present that outcome
+as a forecast of a different fixed channel mix. For a saved plan, use the pnl-translation workflow
+with `get_saved_plans` and its detailed scenario projections. Never re-solve a saved plan for a forecast. A forecast request alone never asks for a save or promotion.
+For multiple budgets against a common baseline use scenario-planning.
+
 ## New named save or default proposal
 
 Use this path for a new save, promotion or both, even with an exact budget. Skip the ordinary what-if steps. For an existing request use the read-only status path above.

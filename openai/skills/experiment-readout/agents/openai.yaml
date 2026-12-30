@@ -1,3 +1,3 @@
 interface:
-  display_name: "Incrementality Test Results"
-  short_description: "Review measured lift and uncertainty for each test group"
+  display_name: "Geo Lift & Incrementality Results"
+  short_description: "Review geo lift tests and time experiments for incremental impact and statistical significance"

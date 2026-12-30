@@ -1,3 +1,3 @@
 interface:
-  display_name: "Marketing Anomaly Detection"
-  short_description: "Investigate sudden changes in ad spend, revenue and ROAS"
+  display_name: "Marketing Performance Diagnostics"
+  short_description: "Investigate sudden changes in advertising spend, revenue, CTR or ROAS"

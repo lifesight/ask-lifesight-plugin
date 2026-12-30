@@ -1,3 +1,3 @@
 interface:
   display_name: "Marketing Budget Optimization"
-  short_description: "Model how shifting spend across channels could improve returns"
+  short_description: "Optimize channel budgets and forecast returns using marketing mix modeling (MMM)"

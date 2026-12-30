@@ -7,6 +7,11 @@ description: Compare complete weeks by channel, lead with data freshness gaps an
 ## When to use
 "What moved this week", "give me the Monday summary", "how did last week go by channel".
 
+For a rolling period such as the last thirty days, a single reporting window across ad accounts,
+or reported ROAS versus incremental ROAS (iROAS), use attribution-reconciliation. Preserve the requested
+dates. Do not substitute a pair of model weeks. For a weekly count KPI, report outcomes and CPA when
+available. Never label counts as revenue or ROAS.
+
 ## How
 1. `get_workspace_context`: identify the champion model, KPI, currency and data window. Check whether the requested weeks are fully covered. If they are outside the window, state the coverage gap first and offer the two most recent consecutive complete Monday-to-Sunday weeks the model does cover. For a general weekly readout, use those latest covered weeks and state their dates. If there are fewer than two complete weeks, report available coverage without a week-to-week comparison.
 2. `get_mmm_report` for the champion with `sections` `contributions`, `incremental_revenue`, `roi_spend_share`, `platform_spend`, twice: pass explicit `start_date` and `end_date` for each covered week. Use the same model and sections for both reads. Report a change figure only when the tools return it.

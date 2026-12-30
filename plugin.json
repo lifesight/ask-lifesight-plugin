@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ask-lifesight",
-  "version": "0.3.4",
-  "description": "Use your Lifesight marketing mix model and lift tests to estimate incremental revenue by channel, spot diminishing returns and plan your next advertising budget.",
+  "version": "0.3.5",
+  "description": "Compare reported ROAS with incremental ROAS (iROAS) across Google Ads, Meta Ads and TikTok Ads in Lifesight. Use marketing mix modeling, causal attribution and lift tests to plan your budget.",
   "author": {
     "name": "Lifesight",
     "url": "https://lifesight.io"
@@ -11,45 +11,45 @@
   "repository": "https://github.com/lifesight/ask-lifesight-plugin",
   "license": "Apache-2.0",
   "keywords": [
+    "marketing analytics",
+    "marketing performance",
+    "marketing measurement",
+    "ROAS",
+    "incremental ROAS",
+    "iROAS",
+    "incrementality",
+    "incrementality testing",
     "marketing mix modeling",
     "MMM",
-    "incrementality",
-    "causal attribution",
-    "geo lift experiments",
-    "budget optimization",
-    "budget reallocation",
-    "saturation",
-    "diminishing returns",
-    "ROAS",
-    "marginal ROAS",
-    "marketing measurement",
-    "spend anomalies",
-    "data health",
-    "marketing analytics",
     "marketing attribution",
+    "causal attribution",
+    "geo lift",
+    "lift tests",
     "Google Ads",
     "Meta Ads",
     "TikTok Ads",
-    "incremental ROAS",
-    "marketing effectiveness",
-    "advertising spend",
+    "advertising performance",
+    "budget optimization",
+    "media planning",
+    "marginal ROAS",
+    "saturation curves",
+    "diminishing returns",
     "budget forecasting",
-    "creative performance",
-    "marketing performance"
+    "creative performance"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Lifesight",
-        "shortDescription": "Measure ROI, optimize budgets",
-        "longDescription": "See what your marketing really earns and decide where your next advertising dollar should go.\n\nLifesight combines marketing analytics, marketing mix modeling (MMM), causal attribution and incrementality testing to help you measure marketing effectiveness, forecast outcomes and optimize budgets. Analyze performance across Google Ads, Meta Ads, TikTok Ads and other channels represented in your connected Lifesight workspace.\n\nQuestions you can ask\n• How should I split next quarter’s marketing budget across channels?\n• Meta reports a high ROAS. How much of that revenue is incremental?\n• How much more can I spend on Google Ads before returns diminish?\n• Our ROAS dropped last week. What changed?\n• What happens to revenue if I increase or decrease advertising spend?\n• Which creative tactics should I scale, refresh or reconsider?\n• What did our last geo lift experiment reveal?\n• Prepare my weekly marketing performance report for leadership.\n\nMarketing measurement and attribution\nCompare platform-reported ROAS with incremental ROAS. See how marketing attribution, media mix modeling and geo lift experiments explain differences in channel performance. Use response curves to spot saturation and diminishing returns, then compare marginal ROI and marginal ROAS across channels.\n\nBudget optimization and forecasting\nExplore budget reallocation and compare up to six scenarios using the same model, time period and baseline. For budget forecasting, review projected spend and returns from a saved budget optimisation plan. Forecasts are model estimates.\n\nPerformance monitoring\nInvestigate spend anomalies, review creative performance and check data health. See when each source last updated and where gaps may affect your analysis.\n\nInteractive analysis\nExplore interactive charts, response curves and tables where supported. Results include sources, dates, units and currency when available. When a chart is unavailable, review the figures and limitations in the conversation.\n\nAccess and control\nSign in to Lifesight and choose an eligible workspace. Available analyses depend on your data, models, experiments and permissions. You can revoke access in Lifesight at any time.\n\nStandard access covers analysis and what-if planning. What-if tools can create temporary scenarios, retire earlier temporary scenarios from the same conversation and store chart previews in your Lifesight thread.\n\nWith write access granted by your workspace admin, you can save a named plan. With decision access, you can request a separate proposal to change the workspace default. Review its allocation and approve it in Lifesight. The workspace default changes only when execution is confirmed. The plugin never moves money or changes campaigns or budgets on ad platforms.",
+        "shortDescription": "Measure incremental ROAS",
+        "longDescription": "How much revenue did your ads actually generate? Compare platform-reported ROAS with incremental ROAS (iROAS) across Google Ads, Meta Ads, TikTok Ads and other channels represented in your connected Lifesight workspace.\n\nLifesight combines marketing analytics, marketing mix modeling (MMM), causal attribution and incrementality testing. Review marketing performance, investigate differences in marketing attribution and decide where to invest next.\n\nQuestions you can ask\n• How did spend, revenue and ROAS compare across Google Ads, Meta Ads and TikTok Ads last month?\n• Which channels drove incremental sales, and where did platform reports give ads more credit?\n• How should I split next quarter’s advertising spend without increasing the budget?\n• How much more can I spend on Google Ads before returns diminish?\n• Our ROAS dropped last week. What changed?\n• Which creative tactics should I scale, refresh or reconsider?\n• What did our last geo lift test show, and was the result significant?\n• Prepare a weekly marketing performance report for leadership.\n\nMarketing measurement\nCompare advertising performance across channels in the same period. Explore where reported and incremental returns diverge. For a single channel, compare platform reporting with available model estimates, causal attribution and lift tests. For goals such as leads, review incremental conversions and spend per incremental conversion.\n\nMedia planning and budget optimization\nUse saturation curves and marginal ROAS to spot diminishing returns. Compare up to six scenarios using the same model, time period and baseline. For budget forecasting, review the modeled outcome of a proposed allocation or a saved plan. Forecasts are model estimates.\n\nPerformance monitoring\nInvestigate spend anomalies, review creative performance and check data health. See when each source last updated and where gaps may affect your analysis.\n\nInteractive analysis\nExplore interactive charts, response curves and tables where supported. Results include sources, dates, units and currency when available. When a chart is unavailable, review the figures and limitations in the conversation.\n\nAccess and control\nSign in to Lifesight and choose an eligible workspace. Available analyses depend on your data, models, experiments and permissions. You can revoke access in Lifesight at any time.\n\nStandard access covers analysis and what-if planning. What-if tools can create temporary scenarios, retire earlier temporary scenarios from the same conversation and store chart previews in your Lifesight thread.\n\nWith write access granted by your workspace admin, you can save a named plan. With decision access, you can request a separate proposal to change the workspace default. Review its allocation and approve it in Lifesight. The workspace default changes only when execution is confirmed. The plugin never moves money or changes campaigns or budgets on ad platforms.",
         "developerName": "Lifesight LLC",
         "category": "Data & Analytics",
         "capabilities": [
-          "Read marketing mix model reports and compare channel contribution and returns",
-          "Compare MMM, causal attribution, ad-platform reporting and lift-test results",
-          "Optimise a budget with the model and compare what-if scenarios",
-          "Read geo lift experiment results and creative performance",
+          "Compare spend, revenue and ROAS across Google Ads, Meta Ads and TikTok Ads in your Lifesight workspace",
+          "Compare platform-reported ROAS with incremental ROAS (iROAS) and investigate differences by channel",
+          "Use marketing mix modeling, saturation curves and marginal returns to optimize budgets and compare forecasts",
+          "Review causal attribution, geo lift test results and creative performance",
           "Check data-source health and investigate spend anomalies",
           "Save a named plan with write access and request a separate promotion with decision access"
         ],
@@ -58,9 +58,9 @@
         "privacyPolicyURL": "https://lifesight.io/privacy-policy/",
         "termsOfServiceURL": "https://lifesight.io/terms-of-service/",
         "defaultPrompt": [
-          "How should I reallocate my marketing budget next quarter to maximize incremental revenue without increasing spend?",
-          "Which channels are generating incremental sales, and how does that compare with the ROAS reported by my ad platforms?",
-          "Which advertising channels are saturated, and where should I invest my next dollar? Show me the response curves."
+          "Compare spend, revenue, conversions and ROAS across Google Ads, Meta Ads and TikTok Ads over the last thirty days.",
+          "Which channels drove incremental sales? Compare reported ROAS with incremental ROAS (iROAS) across channels.",
+          "Split next quarter’s budget without increasing spend. Use marketing mix modeling, saturation curves and marginal ROAS."
         ],
         "brandColor": "#1b3a5c",
         "composerIcon": "./assets/logo.svg",
@@ -119,7 +119,7 @@
         "commerce_description": "No purchases or payments occur through this plugin. Promotion selects a default budget plan in Lifesight after a member reviews and approves the proposal. It leaves ad-platform spend unchanged."
       },
       "publication": {
-        "release_notes": "Adds clearer skill names and descriptions, new starter prompts, and examples of marketing measurement and budget planning questions. Updates discovery keywords. Existing interactive charts, tools, permissions and global availability are unchanged.",
+        "release_notes": "Compare reported and incremental ROAS across channels, then investigate differences for an individual channel. Updated skill descriptions and starter prompts cover marketing performance, lift tests and budget planning. Existing interactive charts, permissions and global availability are unchanged.",
         "countries": []
       }
     }
