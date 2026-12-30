@@ -1,3 +1,3 @@
 interface:
-  display_name: "Budget Scenario Comparison"
-  short_description: "Compare forecast outcomes across alternative spending plans"
+  display_name: "Marketing Forecasts & Scenarios"
+  short_description: "Compare forecast outcomes for up to six budget scenarios against a common baseline"

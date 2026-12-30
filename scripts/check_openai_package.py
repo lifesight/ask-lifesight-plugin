@@ -208,6 +208,7 @@ def main(argv: list[str] | None = None) -> int:
     overrides = module.skill_overrides(ROOT)
     # Enforce source overlays here. A finished ZIP contains only their standard skill paths.
     required = {
+        Path("skills/attribution-reconciliation/SKILL.md"),
         Path("skills/budget-reallocation/SKILL.md"),
         Path("skills/data-health/SKILL.md"),
         Path("skills/saturation-and-headroom/SKILL.md"),

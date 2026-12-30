@@ -1,3 +1,3 @@
 interface:
-  display_name: "Marketing Data Health"
-  short_description: "Find stale data, missing sources and failed syncs"
+  display_name: "Marketing Data Quality"
+  short_description: "Check marketing data freshness, failed syncs and gaps before interpreting results"

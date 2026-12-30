@@ -12,6 +12,8 @@ import unittest
 import zipfile
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("preflight", ROOT / "scripts/openai_preflight.py")
 preflight = importlib.util.module_from_spec(spec)
@@ -59,11 +61,14 @@ class PreflightTests(unittest.TestCase):
 
     def test_discovery_copy_covers_three_distinct_decisions(self):
         interface = json.loads((self.root / "plugin.json").read_text())["extensions"]["com.openai"]["interface"]
-        budget, attribution, saturation = interface["defaultPrompt"]
-        self.assertIn("without increasing spend", budget)
-        self.assertIn("incremental sales", attribution)
-        self.assertIn("ROAS", attribution)
-        self.assertIn("response curves", saturation)
+        performance, attribution, budget = interface["defaultPrompt"]
+        self.assertEqual(interface["shortDescription"], "Measure incremental ROAS")
+        for phrase in ("Google Ads", "Meta Ads", "TikTok Ads", "ROAS", "spend"):
+            self.assertIn(phrase, performance)
+        for phrase in ("incremental sales", "reported ROAS", "incremental ROAS (iROAS)"):
+            self.assertIn(phrase, attribution)
+        for phrase in ("without increasing spend", "marketing mix modeling", "saturation curves", "marginal ROAS"):
+            self.assertIn(phrase, budget)
         for disclosure in ("connected Lifesight workspace", "temporary scenarios", "write access",
                            "decision access", "approve it in Lifesight", "execution is confirmed"):
             self.assertIn(disclosure, interface["longDescription"])
@@ -72,9 +77,14 @@ class PreflightTests(unittest.TestCase):
         manifest = json.loads((self.root / "plugin.json").read_text())
         overview = manifest["extensions"]["com.openai"]["interface"]["longDescription"]
         keywords = [term.casefold() for term in manifest["keywords"]]
+        self.assertEqual(len(keywords), 25)
         self.assertEqual(len(keywords), len(set(keywords)))
+        for copy in (manifest["description"], overview.split("\n")[0]):
+            for term in ("ROAS", "iROAS", "Google Ads", "Meta Ads", "TikTok Ads"):
+                self.assertIn(term, copy)
         self.assertTrue({"marketing analytics", "marketing attribution", "google ads", "meta ads",
-                         "tiktok ads", "incremental roas", "marketing effectiveness", "advertising spend",
+                         "tiktok ads", "incremental roas", "iroas", "incrementality testing",
+                         "media planning", "geo lift", "saturation curves", "marginal roas",
                          "budget forecasting", "creative performance", "marketing performance"} <= set(keywords))
         for term in keywords:
             self.assertIn(term, overview.casefold())
@@ -83,6 +93,13 @@ class PreflightTests(unittest.TestCase):
         self.assertIn("up to six scenarios", overview)
         self.assertIn("Forecasts are model estimates", overview)
         self.assertIn("never moves money or changes campaigns or budgets on ad platforms", overview)
+
+    def test_source_and_zip_reject_invalid_discovery_keywords(self):
+        for terms in ([str(i) for i in range(26)], ["iROAS", " iroas "], [" "], [None], "ROAS"):
+            with self.subTest(terms=terms):
+                self.update_manifest(lambda m: m.update(keywords=terms))
+                for errors in (preflight.check_source(self.root), preflight.check_zip(self.archive())):
+                    self.assertTrue(any("keywords:" in error for error in errors), errors)
 
     def test_skill_display_metadata_required_in_source_and_archive(self):
         folder = self.root / "openai/skills"
@@ -236,7 +253,8 @@ class PreflightTests(unittest.TestCase):
             shutil.copytree(ROOT / directory, self.root / directory, dirs_exist_ok=True)
         overrides = preflight.skill_overrides(self.root)
         self.assertEqual({path.parent.name for path in overrides if path.name == "SKILL.md"}, {
-            "budget-reallocation", "data-health", "saturation-and-headroom", "weekly-performance-readout",
+            "attribution-reconciliation", "budget-reallocation", "data-health",
+            "saturation-and-headroom", "weekly-performance-readout",
         })
         self.assertEqual({path.as_posix() for path in overrides if path.name != "SKILL.md"}, {
             "skills/budget-reallocation/references/plan-report.md",
@@ -278,8 +296,32 @@ class PreflightTests(unittest.TestCase):
             self.assertFalse(any(path.startswith("openai/") for path in archive.namelist()))
             skills = [name for name in packaged if name.endswith("/SKILL.md")]
             self.assertEqual(len(skills), 13)
+            discovery = {
+                "anomaly-triage": "sudden changes",
+                "attribution-reconciliation": "incremental ROAS (iROAS)",
+                "board-briefing": "leadership",
+                "budget-reallocation": "forecast returns",
+                "creative-performance": "creative performance",
+                "data-health": "data freshness",
+                "experiment-readout": "geo lift tests",
+                "experiment-roadmap": "incrementality testing",
+                "model-health-check": "holdout performance",
+                "pnl-translation": "estimate profit",
+                "saturation-and-headroom": "marginal ROAS",
+                "scenario-planning": "six budget scenarios",
+                "weekly-performance-readout": "Google Ads, Meta Ads and TikTok Ads",
+            }
+            self.assertEqual(set(discovery), set(preflight.REQUIRED_WORKFLOWS))
             for name in skills:
                 content = archive.read(name).decode()
+                skill = Path(name).parent.name
+                header = yaml.safe_load(content.split("---", 2)[1])
+                agent = yaml.safe_load(archive.read(f"skills/{skill}/agents/openai.yaml"))["interface"]
+                self.assertEqual(header["name"], skill)
+                self.assertIn(discovery[skill], agent["short_description"])
+                self.assertTrue(header["description"].startswith(agent["short_description"]), skill)
+                original = overrides.get(Path(name), self.root / name).read_text()
+                self.assertIn(yaml.safe_load(original.split("---", 2)[1])["description"], header["description"])
                 self.assertEqual(content.count("`show_analysis`"), 1, name)
                 self.assertNotIn("{{embedded_view}}", content)
                 self.assertIn("`data.visual`", content)
@@ -329,6 +371,18 @@ class PreflightTests(unittest.TestCase):
                 self.assertIn("Never send data to an external chart service", text)
                 self.assertIn("check_figures", text)
                 self.assertNotIn(b"### Render the answer in ChatGPT", content)
+            attribution = archive.read("skills/attribution-reconciliation/SKILL.md").decode()
+            self.assertLess(attribution.index("`get_attribution_report`"), attribution.index("`compare_channel_measurements`"))
+            for token in ("Multiple named channels", "`start_date` and `end_date`", "`level` `ACCOUNT`",
+                          "`incrementality` and `performance`", "Do not fan out", "Only drill into",
+                          "missing calibration", "Suppress placeholder zero iROAS", "Keep different currencies",
+                          "paired horizontal bars", "verified subset", "redacted_draft", "fewer than three methods"):
+                self.assertIn(token, attribution)
+            self.assertIn("use attribution-reconciliation", weekly)
+            self.assertIn("Never re-solve a saved plan", budget)
+            self.assertIn("split returned by the optimizer", budget)
+            self.assertIn("`allocation` and `forecast` together on the same solve", budget)
+            self.assertIn("Never substitute a single-channel view", attribution)
             self.assertIn("grouped bar chart", weekly)
             self.assertIn("diverging horizontal bar chart", budget)
             self.assertIn("skip the chart", budget)
@@ -393,6 +447,20 @@ class PreflightTests(unittest.TestCase):
             self.assertIn("historical model scenario", budget.lower())
             self.assertIn("Keep each solve’s allocation separate", budget)
 
+    def test_model_description_limit_applies_after_adding_directory_summary(self):
+        for directory in ("docs", "openai", "scripts"):
+            shutil.copytree(ROOT / directory, self.root / directory, dirs_exist_ok=True)
+        path = self.root / "skills/board-briefing/SKILL.md"
+        body = path.read_text().split("---\n", 2)[2]
+        path.write_text("---\nname: board-briefing\ndescription: " + "x" * 1000 + "\n---\n" + body)
+        result = subprocess.run(
+            [sys.executable, "-I", str(self.root / "scripts/build_openai_zip.py"), "--draft"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("board-briefing: combined skill description exceeds", result.stderr)
+        self.assertFalse((self.root / "dist/ask-lifesight-chatgpt.zip").exists())
+
     def test_override_cannot_hide_missing_shared_drawing_rules(self):
         for directory in ("docs", "openai", "scripts"):
             shutil.copytree(ROOT / directory, self.root / directory, dirs_exist_ok=True)
@@ -409,7 +477,8 @@ class PreflightTests(unittest.TestCase):
     def test_builder_cannot_silently_fall_back_to_native_instructions(self):
         for directory in ("docs", "openai", "scripts"):
             shutil.copytree(ROOT / directory, self.root / directory, dirs_exist_ok=True)
-        for missing in ("data-health/SKILL.md", "budget-reallocation/references/plan-report.md"):
+        for missing in ("attribution-reconciliation/SKILL.md", "data-health/SKILL.md",
+                        "budget-reallocation/references/plan-report.md"):
             path = self.root / "openai/skills" / missing
             original = path.read_bytes()
             path.unlink()

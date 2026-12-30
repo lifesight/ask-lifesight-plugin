@@ -229,6 +229,13 @@ def check_source(root: Path, *, submission: bool = False) -> list[str]:
         return ["public manifests must be readable JSON objects with unique keys and valid extension objects"]
     require(text_ok(manifest.get("name"), 64) and bool(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", str(manifest.get("name")))), "package name: use lowercase letters/digits and single hyphens")
     require(text_ok(manifest.get("version"), 64) and bool(SEMVER.fullmatch(str(manifest.get("version")))), "package version: explicit semantic version required")
+    keywords = manifest.get("keywords", [])
+    if not isinstance(keywords, list) or not all(isinstance(k, str) and k.strip() for k in keywords):
+        problems.append("keywords: expected a list of nonblank strings")
+    else:
+        require(len(keywords) <= 25, "keywords: at most 25 allowed")
+        normalized_keywords = {" ".join(k.casefold().split()) for k in keywords}
+        require(len(normalized_keywords) == len(keywords), "keywords: duplicates after normalization")
     for layer in (manifest, openai):
         require(not any(layer.get(key) is not None for key in ("apps", "hooks")), "public upload cannot declare app bindings or lifecycle hooks")
     for field, maximum in {"displayName": 30, "shortDescription": 30, "longDescription": 4000, "developerName": 80}.items():
