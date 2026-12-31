@@ -296,6 +296,11 @@ class PreflightTests(unittest.TestCase):
             self.assertFalse(any(path.startswith("openai/") for path in archive.namelist()))
             skills = [name for name in packaged if name.endswith("/SKILL.md")]
             self.assertEqual(len(skills), 13)
+            connection = (self.root / "openai/connection.md").read_text().strip()
+            for rule in ("connect or reconnect Lifesight", "Never use a browser",
+                         "password manager", "Never ask for credentials", "Never replay",
+                         "permission denials", "optional display", "native OAuth"):
+                self.assertIn(rule, connection)
             discovery = {
                 "anomaly-triage": "sudden changes",
                 "attribution-reconciliation": "incremental ROAS (iROAS)",
@@ -321,6 +326,15 @@ class PreflightTests(unittest.TestCase):
                 self.assertIn(discovery[skill], agent["short_description"])
                 self.assertTrue(header["description"].startswith(agent["short_description"]), skill)
                 original = overrides.get(Path(name), self.root / name).read_text()
+                # Every workflow, including OpenAI overrides, gets the guard before its first step.
+                title, _, workflow = original.split("---\n", 2)[2].partition("\n")
+                body = content.split("---\n", 2)[2]
+                prefix = f"{title}\n\n{connection}\n\n"
+                self.assertTrue(body.startswith(prefix), name)
+                self.assertEqual(body[len(prefix):].splitlines()[0], workflow.strip().splitlines()[0], name)
+                self.assertEqual(content.count(connection), 1, name)
+                self.assertNotIn(connection, original)
+                self.assertNotIn(connection.encode(), shared[Path(name)])
                 self.assertIn(yaml.safe_load(original.split("---", 2)[1])["description"], header["description"])
                 self.assertEqual(content.count("`show_analysis`"), 1, name)
                 self.assertNotIn("{{embedded_view}}", content)
@@ -446,6 +460,25 @@ class PreflightTests(unittest.TestCase):
             self.assertIn("Do not repeat the interactive table", inventory)
             self.assertIn("historical model scenario", budget.lower())
             self.assertIn("Keep each solve’s allocation separate", budget)
+
+    def test_builder_rejects_missing_empty_or_linked_connection_guidance(self):
+        for directory in ("docs", "openai", "scripts"):
+            shutil.copytree(ROOT / directory, self.root / directory, dirs_exist_ok=True)
+        path = self.root / "openai/connection.md"
+        for kind in ("missing", "empty", "symlink"):
+            with self.subTest(kind=kind):
+                path.unlink(missing_ok=True)
+                if kind == "empty":
+                    path.write_text("   \n")
+                elif kind == "symlink":
+                    path.symlink_to(ROOT / "openai/connection.md")
+                result = subprocess.run(
+                    [sys.executable, "-I", str(self.root / "scripts/build_openai_zip.py"), "--draft"],
+                    capture_output=True, text=True, check=False,
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("openai/connection.md", result.stderr)
+                self.assertFalse((self.root / "dist/ask-lifesight-chatgpt.zip").exists())
 
     def test_model_description_limit_applies_after_adding_directory_summary(self):
         for directory in ("docs", "openai", "scripts"):
