@@ -50,7 +50,7 @@ VIEWS = {
 }
 
 
-def chatgpt_skill(shared: Path, selected: Path, guidance: str, summary: str) -> str:
+def chatgpt_skill(shared: Path, selected: Path, guidance: str, summary: str, connection: str) -> str:
     """Keep the server-exported drawing rules even when a ChatGPT override replaces the body."""
     drawing = "## How to draw\n"
     rules = "## Rules that hold for every step\n"
@@ -64,7 +64,11 @@ def chatgpt_skill(shared: Path, selected: Path, guidance: str, summary: str) -> 
     if len(metadata["description"]) > 1024:
         raise ValueError(f"{shared.parent.name}: combined skill description exceeds 1024 characters")
     header = yaml.safe_dump(metadata, allow_unicode=True, sort_keys=False, width=1024)
-    body = f"---\n{header}---\n{instructions_body}"
+    # Apply the same connection policy before the first step of shared and overridden skills.
+    title, separator, workflow = instructions_body.partition("\n")
+    if not title.startswith("# ") or not separator or connection in instructions_body:
+        raise ValueError(f"{shared.parent.name}: expected a title and no existing connection guidance")
+    body = f"---\n{header}---\n{title}\n\n{connection}\n{workflow}"
     if source.count(drawing) != 1 or source.count(rules) != 1 or body.count(rules) != 1:
         raise ValueError(f"{shared.parent.name}: missing or duplicate drawing/rules boundary")
     _, _, tail = source.partition(drawing)
@@ -102,10 +106,17 @@ def main() -> int:
     spec.loader.exec_module(module)
     overrides = module.skill_overrides(ROOT)
 
-    visual_path = ROOT / "openai" / "visuals.md"
-    if visual_path.is_symlink() or not visual_path.is_file():
-        parser.error("openai/visuals.md must be a regular file")
-    guidance = visual_path.read_text(encoding="utf-8")
+    def read_guidance(name: str) -> str:
+        path = ROOT / "openai" / name
+        if path.is_symlink() or not path.is_file():
+            parser.error(f"openai/{name} must be a regular file")
+        text = path.read_text(encoding="utf-8").strip()
+        if not text:
+            parser.error(f"openai/{name} must not be empty")
+        return text
+
+    connection = read_guidance("connection.md")
+    guidance = read_guidance("visuals.md")
     # Validate the composition before opening the output archive.
     manifests = {}
     for path in sorted((ROOT / "skills").glob("*/SKILL.md")):
@@ -113,7 +124,9 @@ def main() -> int:
         try:
             agent = ROOT / "openai" / relative.parent / module.SKILL_INTERFACE
             summary = yaml.safe_load(agent.read_text(encoding="utf-8"))["interface"]["short_description"]
-            manifests[relative] = chatgpt_skill(path, overrides.get(relative, path), guidance, summary)
+            manifests[relative] = chatgpt_skill(
+                path, overrides.get(relative, path), guidance, summary, connection
+            )
         except ValueError as exc:
             parser.error(str(exc))
 
